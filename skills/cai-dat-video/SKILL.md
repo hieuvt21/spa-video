@@ -1,0 +1,33 @@
+---
+name: cai-dat-video
+description: Cài đặt và kiểm tra mọi công cụ plugin spa-video cần trên máy Windows (ffmpeg, Python + thư viện, Node.js, HyperFrames, model phiên âm, GPU), tạo thư mục dự án video và chạy thử. Dùng khi người dùng gõ /cai-dat-video, khi dùng plugin trên máy mới, hoặc khi hook báo máy còn thiếu công cụ.
+argument-hint: "[thư mục dự án, mặc định C:\\video-claude]"
+---
+
+# /cai-dat-video – cài đặt trên máy này
+
+Trả lời bằng tiếng Việt. `P` = thư mục plugin (hai cấp trên thư mục skill này).
+
+1. **Hỏi trước khi cài** – một AskUserQuestion:
+   - **Thư mục dự án**: `C:\video-claude (Recommended)` · `Thư mục hiện tại` (chỉ khi khác) – hoặc gõ đường dẫn khác ở "Other".
+   - **Tuỳ chọn thêm** (multiSelect): `Tải sẵn model phiên âm (~1.6GB)` · `Dùng card NVIDIA để phiên âm nhanh hơn (~1GB)`
+     (chỉ đưa lựa chọn GPU khi `nvidia-smi` có trên máy).
+   Nói rõ sẽ cài bằng winget/pip/npm: ffmpeg, Python 3.12 (nếu chưa có Python 3.10+), thư viện Python
+   (faster-whisper, pyyaml, pillow, numpy, opencv, yt-dlp), Node.js LTS (nếu dưới 22.19), HyperFrames + Chrome để render,
+   và **tắt gửi dữ liệu thống kê (telemetry) của HyperFrames**.
+2. **Chạy** (nền, có thể mất 5–20 phút lần đầu):
+   ```
+   powershell -NoProfile -ExecutionPolicy Bypass -File "<P>/scripts/setup.ps1" -ProjectDir "<thư mục>" [-Model] [-Gpu]
+   ```
+   Script chạy lại an toàn: phần đã có thì bỏ qua. Cuối cùng nó tạo cấu trúc thư mục dự án (không ghi đè file có sẵn)
+   và chạy thử toàn bộ quy trình (`selftest.py`, bản nháp TikTok có đồ hoạ).
+3. **Đọc kết quả**: mỗi bước `[OK]` / `[LOI]`. Có lỗi → giải thích ngắn + cách xử lý:
+   - winget thiếu → cài "App Installer" từ Microsoft Store.
+   - Lỗi quyền / UAC → người dùng chạy lại PowerShell với quyền admin cho riêng bước đó.
+   - Node/HyperFrames lỗi → vẫn dựng được video, chỉ mất đồ hoạ động (dùng chữ thường).
+   - Mới cài xong mà vẫn báo thiếu lệnh → mở lại Claude Code (PATH mới).
+4. **Hướng dẫn bước tiếp** (ngắn):
+   - Sửa `brand/brand.yaml` (tên spa, hotline, địa chỉ, màu), thêm `brand/logo.png` (nền trong suốt).
+   - Thêm tên dịch vụ/sản phẩm vào `brand/thuat-ngu.txt`; nhạc có bản quyền vào `nhac-nen` (tên theo mood).
+   - Mở Claude Code **tại thư mục dự án** và gõ `/edit-video`. Tạo phong cách riêng: `/phong-cach-video`.
+5. Nếu thư mục dự án khác thư mục đang mở: nhắc người dùng mở Claude Code tại thư mục dự án cho các lần sau.

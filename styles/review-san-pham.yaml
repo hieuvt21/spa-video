@@ -1,0 +1,20 @@
+extends: trend-tiktok
+name: review-san-pham
+mo_ta: Review mỹ phẩm kiểu UGC – cận sản phẩm, texture, cảm nhận thật, công dụng nổi bật.
+hop_voi: [my-pham, san-pham, ugc]
+
+nhip:
+  do_dai_canh: [1.0, 3.0]
+  tong_thoi_luong: [15, 45]
+  huong_dan: >
+    Hook: cầm sản phẩm lên + câu hỏi/nỗi đau ("Da dầu mụn dùng serum này được không?").
+    Cấu trúc: giới thiệu (lower-third: tên sản phẩm + dung tích/giá) → texture cận cảnh (chậm 0.7x) →
+    thoa lên da → cảm nhận (giữ lời nói thật) → 2–3 tag công dụng ngắn → giá (khối price) → cta.
+    Tránh khẳng định chữa bệnh (xem quang-cao-my-pham.md).
+  khoi_do_hoa: [title, lower-third, tag, price, cta]
+
+transition: {type: none, duration: 0.2}
+zoom: {default: none, punch: 1.12}
+grade: {contrast: 1.05, saturation: 1.1, warmth: 0.02, sharpen: 0.4}
+captions: {mode: karaoke, max_words: 4, uppercase: false, size: 0.042}
+music: {mood: [vui-tuoi, soi-dong], volume: 0.18}

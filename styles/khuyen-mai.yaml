@@ -1,0 +1,21 @@
+extends: trend-tiktok
+name: khuyen-mai
+mo_ta: Khuyến mãi / flash sale – giá, % giảm, thời hạn, kêu gọi đặt lịch ngay.
+hop_voi: [khuyen-mai, uu-dai, su-kien]
+
+nhip:
+  do_dai_canh: [0.6, 1.5]
+  tong_thoi_luong: [10, 25]
+  huong_dan: >
+    Hook: con số ưu đãi ngay giây đầu (khối price hoặc title "GIẢM 50%"). Cảnh nhanh, đẹp nhất của dịch vụ.
+    Nhắc ưu đãi 2 lần (đầu + gần cuối) bằng khối price; thời hạn trong vars.note ("Đến 31/12").
+    Kết bằng cta lớn + hotline. Ít lời nói, ưu tiên nhạc vui.
+  khoi_do_hoa: [price, title, tag, cta]
+
+transition: {type: none, duration: 0.15}
+zoom: {default: punch, punch: 1.12}
+grade: {contrast: 1.08, saturation: 1.18, brightness: 0.02, warmth: 0.02}
+graphics: {motion: nang-dong, radius: 2.6}
+captions: {mode: karaoke, max_words: 3, uppercase: true}
+music: {mood: [vui-tuoi, soi-dong], volume: 0.3}
+end_card: {duration: 3.0}

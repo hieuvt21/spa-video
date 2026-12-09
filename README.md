@@ -1,0 +1,55 @@
+# spa-video – plugin Claude Code dựng video Spa / làm đẹp / mỹ phẩm
+
+Dựng video ngắn hoàn chỉnh từ footage tự quay: cắt ghép theo lời nói, phụ đề tiếng Việt, nhạc nền tự giảm khi nói,
+chỉnh màu theo phong cách, đồ hoạ động (HyperFrames), xuất chuẩn cho **TikTok / Reels / Shorts (9:16)** và **Facebook (4:5)**.
+Chỉ hỗ trợ Windows.
+
+## Cài trên một máy mới
+1. Cài [Claude Code](https://claude.com/claude-code) và Git.
+2. Trong Claude Code:
+   ```
+   /plugin marketplace add <tai-khoan-github>/spa-video
+   /plugin install spa-video@spa-video
+   ```
+3. Mở lại Claude Code, gõ `/cai-dat-video` – tự cài ffmpeg, Python + thư viện, Node.js, HyperFrames, tạo thư mục dự án
+   (mặc định `C:\video-claude`) và chạy thử.
+4. Mở Claude Code **tại thư mục dự án** và gõ `/edit-video`.
+
+Cập nhật plugin: `/plugin` → Marketplaces → cập nhật (hoặc bật tự cập nhật).
+
+## Lệnh
+| Lệnh | Việc |
+|---|---|
+| `/edit-video` | Dựng video: chọn **Tự động** (AI chọn hết, bạn duyệt bản tóm tắt rồi render) hoặc **Thủ công** (chọn phong cách, thời lượng, nhạc, phụ đề, duyệt hook / bảng cảnh / bản nháp). Chọn nền tảng xuất trước. `/edit-video sua <ten>` để sửa video đã dựng. |
+| `/phong-cach-video` | Tạo phong cách riêng từ video mẫu (file trong `video-mau` hoặc link). Kết quả phân tích được nhớ, không phân tích lại. `danh-sach`, `xem`, `thu`, `xoa`. |
+| `/cai-dat-video` | Cài / kiểm tra công cụ trên máy này. |
+
+## Thư mục dự án (mỗi máy tự quản lý)
+```
+video-claude/
+├─ video-goc/     footage tự quay (có thể chia thư mục con cho từng video)
+├─ video-mau/     video mẫu + links.txt; da-phan-tich.json = bộ nhớ phân tích
+├─ video-sua/     thành phẩm: <ten>/<ten>_tiktok.mp4, _facebook-feed.mp4, .srt, ảnh bìa, dang-bai.txt
+├─ nhac-nen/      nhạc có bản quyền, tên theo mood: nhe-nhang_*, soi-dong_*, sang-trong_*, vui-tuoi_*
+├─ brand/         brand.yaml (tên, hotline, màu, font), logo.png, fonts/, thuat-ngu.txt
+├─ phong-cach/    phong cách tự tạo + _phan-tich/ (kết quả phân tích video mẫu)
+└─ .work/         bộ nhớ tạm (xoá thoải mái)
+```
+
+## Phong cách có sẵn
+`sang-trong`, `trend-tiktok`, `truoc-sau`, `quy-trinh`, `review-san-pham`, `khuyen-mai`, `cam-nhan-khach`.
+
+## Cấu trúc plugin
+```
+.claude-plugin/   plugin.json, marketplace.json
+skills/           edit-video, phong-cach-video, cai-dat-video
+hooks/            kiểm tra máy khi mở phiên (không tự cài gì)
+scripts/          analyze, transcribe, render, graphics, qa, style_lab, beats, thumbnail, overview, setup.ps1 ...
+styles/           phong cách có sẵn (YAML)
+hyperframes/blocks/  khối đồ hoạ: title, tag, price, lower-third, step, before-after, cta, end-card
+reference/        edit-json.md, quang-cao-my-pham.md
+```
+
+## Công nghệ
+ffmpeg · faster-whisper (phiên âm tại máy) · HyperFrames 0.10.28 (HTML → video, telemetry tắt) · OpenCV · yt-dlp.
+Không gửi footage lên dịch vụ nào; mọi xử lý chạy trên máy (trừ tải video mẫu từ link và tải thư viện khi cài).

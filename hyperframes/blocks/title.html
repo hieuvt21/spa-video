@@ -1,0 +1,13 @@
+<!-- Tiêu đề lớn (hook 3 giây đầu). vars: text (xuống dòng bằng \n) -->
+<template><div class="t-wrap"><div class="t-text">{{text_html}}</div></div></template>
+<style>
+.blk-title .t-wrap { max-width: 88%; text-align: center; }
+.blk-title .t-text { font-family: var(--font-title); font-weight: 800; font-size: calc(var(--u) * 5.2); line-height: 1.12;
+  color: var(--ink); text-shadow: 0 calc(var(--u) * .25) calc(var(--u) * 1.2) rgba(0,0,0,.65), 0 0 calc(var(--u) * .3) rgba(0,0,0,.8); }
+</style>
+<script>
+tl.set(el, { opacity: 1 }, S);
+tl.from(el + " .t-text", { y: 60, opacity: 0, scale: 0.85, duration: M.in, ease: M.pop }, S);
+tl.to(el + " .t-text", { y: -30, opacity: 0, duration: M.out, ease: "power2.in" }, S + D - M.out);
+tl.set(el, { opacity: 0 }, S + D);
+</script>

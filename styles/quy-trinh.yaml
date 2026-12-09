@@ -1,0 +1,23 @@
+extends: sang-trong
+name: quy-trinh
+mo_ta: Quy trình dịch vụ từng bước (Bước 1, 2, 3...) – tạo niềm tin về sự chuyên nghiệp.
+hop_voi: [lieu-trinh, dich-vu, gioi-thieu-quy-trinh]
+
+nhip:
+  do_dai_canh: [1.5, 3.5]
+  tong_thoi_luong: [20, 60]
+  huong_dan: >
+    Hook (title): "Quy trình X chuẩn spa gồm những bước nào?". Mỗi bước 1–3 cảnh, mở đầu bằng khối step
+    (num "BƯỚC 1", text tên bước ngắn). Giữ thứ tự thực tế. Lời nói của kỹ thuật viên giữ lại nếu rõ ràng,
+    nếu không thì tắt tiếng clip và dùng nhạc + phụ đề từ chữ. Kết: kết quả + cta.
+  khoi_do_hoa: [title, step, lower-third, cta]
+
+transition: {type: dissolve, duration: 0.4}
+zoom: {default: in, amount: 0.05}
+
+graphics:
+  font_title: Segoe UI Semibold
+  motion: mem-mai
+
+captions: {mode: line, max_words: 6, size: 0.038, font: Segoe UI, bold: true}
+music: {mood: [nhe-nhang], volume: 0.25}

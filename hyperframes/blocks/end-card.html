@@ -1,0 +1,23 @@
+<!-- Màn kết (phủ toàn khung, nền màu do ffmpeg tạo). vars: headline, lines_html (mỗi dòng 1 thông tin), logo_display -->
+<template><div class="e-full">
+  <img class="e-logo" src="assets/logo.png" style="display:{{logo_display}}" />
+  <div class="e-head">{{headline}}</div>
+  <div class="e-line"></div>
+  <div class="e-lines">{{lines_html}}</div>
+</div></template>
+<style>
+.blk-end-card { top: 0 !important; bottom: 0; align-items: center; }
+.blk-end-card .e-full { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; width: 86%; }
+.blk-end-card .e-logo { max-width: 46%; max-height: calc(var(--u) * 14); margin-bottom: calc(var(--u) * 3); object-fit: contain; }
+.blk-end-card .e-head { font-family: var(--font-title); font-weight: 900; font-size: calc(var(--u) * 5); color: var(--ink); }
+.blk-end-card .e-line { width: 30%; height: calc(var(--u) * .35); background: var(--accent); margin: calc(var(--u) * 2) 0; border-radius: 9px; }
+.blk-end-card .e-lines { font-family: var(--font-body); font-weight: 600; font-size: calc(var(--u) * 2.8); line-height: 1.6; color: var(--ink); }
+</style>
+<script>
+tl.set(el, { opacity: 1 }, S);
+tl.from(el + " .e-logo", { scale: 0.7, opacity: 0, duration: M.in, ease: M.pop }, S + 0.1);
+tl.from(el + " .e-head", { y: 40, opacity: 0, duration: M.in, ease: M.ease }, S + 0.3);
+tl.from(el + " .e-line", { scaleX: 0, duration: M.in, ease: M.ease }, S + 0.5);
+tl.from(el + " .e-lines", { y: 30, opacity: 0, duration: M.in, ease: M.ease }, S + 0.65);
+tl.set(el, { opacity: 0 }, S + D);
+</script>

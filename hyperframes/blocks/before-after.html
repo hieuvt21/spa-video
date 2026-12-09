@@ -1,0 +1,20 @@
+<!-- Nhãn TRƯỚC / SAU cho cảnh chia đôi (clip có "split"). vars: label1, label2, note. pos bỏ qua (luôn phủ toàn khung) -->
+<template><div class="ba-full"><div class="ba-l ba-1">{{label1}}</div><div class="ba-l ba-2">{{label2}}</div><div class="ba-note">{{note}}</div></div></template>
+<style>
+.blk-before-after { top: 0 !important; bottom: 0; }
+.blk-before-after .ba-full { position: relative; width: 100%; height: 100%; }
+.blk-before-after .ba-l { position: absolute; left: 5%; font-family: var(--font-title); font-weight: 900; font-size: calc(var(--u) * 3);
+  color: var(--ink); background: rgba(0,0,0,.55); padding: calc(var(--u) * .6) calc(var(--u) * 1.6); border-radius: var(--r); letter-spacing: .05em; }
+.blk-before-after .ba-1 { top: 4%; }
+.blk-before-after .ba-2 { top: 54%; background: var(--accent); }
+.blk-before-after .ba-note { position: absolute; left: 0; right: 0; bottom: 3%; text-align: center; font-family: var(--font-body);
+  font-size: calc(var(--u) * 1.6); color: var(--ink); opacity: .85; text-shadow: 0 0 calc(var(--u) * .5) rgba(0,0,0,.9); }
+</style>
+<script>
+tl.set(el, { opacity: 1 }, S);
+tl.from(el + " .ba-1", { x: -200, opacity: 0, duration: M.in, ease: M.ease }, S);
+tl.from(el + " .ba-2", { x: -200, opacity: 0, duration: M.in, ease: M.ease }, S + 0.3);
+tl.from(el + " .ba-note", { opacity: 0, duration: M.in }, S + 0.6);
+tl.to(el + " .ba-full", { opacity: 0, duration: M.out }, S + D - M.out);
+tl.set(el, { opacity: 0 }, S + D);
+</script>

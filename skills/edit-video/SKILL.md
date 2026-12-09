@@ -1,0 +1,107 @@
+---
+name: edit-video
+description: Dựng video ngắn hoàn chỉnh cho Spa / làm đẹp / mỹ phẩm từ footage tự quay (video-goc) – chế độ Tự động hoặc Thủ công, phụ đề tiếng Việt, nhạc, phong cách, đồ hoạ HyperFrames, xuất cho TikTok/Reels và Facebook. Dùng khi người dùng gõ /edit-video hoặc muốn edit, dựng, cắt ghép video từ footage.
+argument-hint: "[tu-dong|thu-cong|sua <ten>] [nen-tang] [phong-cach]"
+---
+
+# /edit-video – dựng video Spa
+
+Luôn trả lời bằng **tiếng Việt**, ngắn gọn, dễ hiểu với người không chuyên.
+
+## 0. Chuẩn bị (không hỏi người dùng)
+- `P` = thư mục plugin = hai cấp trên thư mục của skill này (thư mục chứa `scripts/`, `styles/`, `reference/`).
+  Mọi script: `python "<P>/scripts/<ten>.py" ...`, chạy **trong thư mục dự án** (thư mục có `video-goc`).
+- Nếu thư mục hiện tại không phải dự án video, hoặc hook báo máy còn thiếu công cụ → nói người dùng chạy `/cai-dat-video` rồi dừng.
+- Chạy `python "<P>/scripts/overview.py"` để biết: nhóm footage, nhạc, phong cách (có sẵn + tự tạo), brand.
+- `video-goc` trống → hướng dẫn bỏ footage vào (có thể chia thư mục con cho từng video) rồi dừng.
+- Brand chưa điền → nhắc **một lần** (không chặn): sửa `brand/brand.yaml`, thêm `brand/logo.png`.
+
+**Đối số** (bỏ qua câu hỏi tương ứng nếu đã có): `tu-dong` / `thu-cong`; nền tảng `tiktok`, `facebook`, `ca-hai`, `vuong`, `ngang`;
+tên phong cách; `sua <ten>` = sửa video đã dựng (xem mục 6).
+
+## 1. Menu đầu tiên – một hộp AskUserQuestion
+Hỏi trong **một** lần gọi (bỏ câu đã có đối số / câu thừa):
+1. **Chế độ** (header "Chế độ"): `Tự động (Recommended)` – AI tự chọn mọi thứ, bạn duyệt bản tóm tắt trước khi render · `Thủ công` – bạn chọn phong cách, thời lượng, nhạc, phụ đề và duyệt từng bước.
+2. **Nền tảng** (header "Xuất cho", multiSelect): `TikTok / Reels / Shorts – dọc 9:16 (Recommended)` · `Facebook bảng tin – 4:5` · `Vuông 1:1` · `Ngang 16:9 (YouTube)`.
+   Chỉ render đúng các nền tảng được chọn. Map: tiktok, facebook-feed, vuong, ngang.
+3. **Footage** (chỉ khi có >1 nhóm): tối đa 4 nhóm, ưu tiên nhóm **chưa xuất**; mô tả = số file + tổng giây. Nhóm khác: gõ ở "Other".
+
+Tên video (`<ten>`): slug không dấu từ tên nhóm footage (vd `peel-da-thang-12`).
+
+## 2. Phân tích footage (cả hai chế độ)
+```
+python "<P>/scripts/analyze.py" <thư-mục-nhóm>
+python "<P>/scripts/transcribe.py" <thư-mục-nhóm>      # tổng > 2 phút: chạy nền, làm việc khác trong lúc chờ
+```
+- **Xem mọi ảnh lưới** in ra (Read). Ô ghi `mm:ss`, `S` = độ sáng, `N` = độ nét. Ghi chú: cảnh đẹp, cảnh lỗi (mờ N thấp, tối S<50, rung, bừa bộn), cảnh lộ mặt khách.
+- Đọc `transcript.txt` (đường dẫn trong `work_dir` của `.work/analysis.json`). Sửa lỗi chính tả trong `transcript.json` (trường `w`) trước khi render.
+- Footage ngang nhưng xuất dọc: dùng `mat_nguoi.focus_x/focus_y` gợi ý để giữ mặt/sản phẩm trong khung.
+- Nhạc đã chọn + phong cách nhịp nhanh → `python "<P>/scripts/beats.py" <file-nhạc>` và đặt điểm cắt gần phách.
+
+## 3A. Chế độ TỰ ĐỘNG
+1. AI tự chọn (dựa trên nội dung footage + mục `hop_voi`, `nhip`, `huong_dan` của phong cách – đọc file style):
+   phong cách · thời lượng (TikTok 15–35s; Facebook 20–60s; nằm trong `nhip.tong_thoi_luong`) · hook 3 giây đầu ·
+   thứ tự cảnh · câu giữ/bỏ · khối đồ hoạ (`khoi_do_hoa`) · nhạc theo `music.mood` (tiền tố tên file trong `nhac-nen`) · CTA.
+2. Viết `.work/projects/<ten>/edit.json` (xem `<P>/reference/edit-json.md`), `targets` = các nền tảng đã chọn.
+   Chạy `render.py <edit.json> --plan` để kiểm tra thời lượng.
+3. **Hiện bản tóm tắt để duyệt** (bắt buộc, trước khi render):
+   ```
+   ## Bản dựng đề xuất: <ten>
+   - Phong cách: <ten> – vì <lý do ngắn>
+   - Xuất: TikTok 9:16 (+ Facebook 4:5) · thời lượng ~XXs · nhạc: <file> (vì ...) · phụ đề: <kiểu>
+   - Hook 3s đầu: "<chữ trên màn hình>" + cảnh <mô tả>
+   | # | Thời điểm | Cảnh (clip, giây gốc) | Nội dung / lời nói | Đồ hoạ |
+   - Đã bỏ: <câu vấp / cảnh mờ ...>
+   - CTA cuối: ...
+   - ⚠ Lưu ý: <từ ngữ rủi ro / lộ mặt khách / nhạc ...> (nếu có)
+   ```
+   Rồi AskUserQuestion "Duyệt bản dựng?": `Render luôn (Recommended)` · `Xem bản nháp trước` · `Đổi phong cách`
+   (góp ý khác: gõ ở "Other"). Có góp ý → sửa edit.json → hiện lại tóm tắt (chỉ phần thay đổi).
+4. Được duyệt → **chạy thẳng đến hết, không hỏi thêm**: mục 4 → 5.
+
+## 3B. Chế độ THỦ CÔNG
+1. **Hộp 2** – một AskUserQuestion, 4 câu:
+   - **Phong cách**: `Để AI chọn (Recommended)` + 3 phong cách hợp nhất với footage (mô tả ngắn). Trong câu hỏi liệt kê
+     tên mọi phong cách khác (kể cả tự tạo) để người dùng gõ ở "Other".
+   - **Thời lượng**: `~15 giây` · `~30 giây (Recommended cho TikTok)` · `~60 giây` · `AI chọn theo nội dung`.
+   - **Nhạc**: `AI chọn theo phong cách (Recommended)` · `Không dùng nhạc` · tối đa 2 file cụ thể trong `nhac-nen`.
+     (Nếu `nhac-nen` trống: `Không dùng nhạc` · `Tôi sẽ thêm nhạc sau`.)
+   - **Phụ đề**: `Theo phong cách (Recommended)` · `Karaoke từng từ` · `Cả câu` · `Không phụ đề`.
+2. Phân tích (mục 2).
+3. **Điểm duyệt 1 – Hook**: AskUserQuestion với 3 phương án mở đầu (label ngắn; mô tả = chữ trên màn hình + cảnh dùng).
+4. **Điểm duyệt 2 – Bảng cảnh**: hiện bảng như mẫu ở 3A, hỏi `Đồng ý (Recommended)` · `Xem bản nháp` · (sửa: "Other").
+5. **Điểm duyệt 3 – Bản nháp**: `render.py <edit.json> --preview` → đưa đường dẫn file nháp
+   (`.work/render/<ten>/<nen-tang>-nhap/...`) + xem ảnh lưới `qa.py` của bản nháp; hỏi `Xuất bản chính (Recommended)` · sửa ("Other").
+6. Xuất bản chính: mục 4 → 5.
+
+## 4. Render + kiểm tra
+```
+python "<P>/scripts/render.py" .work/projects/<ten>/edit.json      # mọi nền tảng trong targets
+python "<P>/scripts/qa.py"                                         # kiểm tra mọi file vừa xuất
+```
+- Render mất ~1–2 phút mỗi nền tảng cho video 30s (đồ hoạ HyperFrames chiếm phần lớn) → chạy nền nếu dài.
+- **Xem ảnh lưới QA**: chữ tràn/che mặt/sai chính tả, chữ trong vùng an toàn (TikTok: tránh 22% dưới và cạnh phải),
+  màu, logo. Lỗi → sửa edit.json → render lại nền tảng đó (`--targets`). Không quá 2 vòng tự sửa; còn lỗi thì báo người dùng.
+- Dòng `[đồ hoạ: dùng chữ thường]` = HyperFrames lỗi, video vẫn dùng được; báo người dùng và gợi ý `/cai-dat-video`.
+
+## 5. Bàn giao (thư mục `video-sua/<ten>/`)
+1. Ảnh bìa: `python "<P>/scripts/thumbnail.py" video-sua/<ten>/<ten>_tiktok.mp4 --t <giây khung đẹp nhất> --title "<hook>"`.
+2. Ghi `video-sua/<ten>/dang-bai.txt`:
+   - **TikTok/Reels**: 1 câu caption ngắn có hook + 3–5 hashtag (#spa #chamsocda #lamdep + hashtag địa phương/dịch vụ).
+   - **Facebook**: 3–5 câu, lợi ích, ưu đãi (nếu có), CTA + hotline/địa chỉ từ brand.yaml, 2–3 hashtag.
+   - Không dùng từ ngữ rủi ro (xem `<P>/reference/quang-cao-my-pham.md`).
+3. Sao chép `edit.json` vào `video-sua/<ten>/ban-dung.json` (để sửa lại sau).
+4. Báo người dùng: danh sách file (đường dẫn), thời lượng, phong cách, nhạc, các lưu ý. Gợi ý: sửa bằng `/edit-video sua <ten>`.
+
+## 6. Sửa video đã dựng: `/edit-video sua <ten>`
+Đọc `.work/projects/<ten>/edit.json` (hoặc `video-sua/<ten>/ban-dung.json`), hỏi cần sửa gì (nếu chưa nói),
+sửa, hiện phần thay đổi, render lại đúng nền tảng cần, QA, cập nhật bàn giao.
+
+## Quy tắc
+- **Không bao giờ** sửa/xoá file trong `video-goc`, `video-mau`, `nhac-nen`, `brand`.
+- Rà nội dung theo `<P>/reference/quang-cao-my-pham.md`; cảnh báo ở bản tóm tắt, không tự ý giữ câu rủi ro.
+- Khách lộ mặt: hỏi đã có đồng ý chưa (một lần, trong bản tóm tắt).
+- Thời gian clip (`in`/`out`) theo file gốc; thời gian `graphics`/`texts` theo video thành phẩm (dựa vào `--plan`).
+- Video 9:16 là chuẩn; khi xuất thêm 4:5 dùng cùng edit.json (render tự cắt khung theo `focus_x/focus_y`).
+  Cảnh chỉ hợp 1 nền tảng: `"only": ["tiktok"]`.
+- Lỗi script: đọc stderr; đồ thị ffmpeg ở `.work/render/<ten>/<nen-tang>/graph.txt`, đồ hoạ ở `.../hf/index.html`.

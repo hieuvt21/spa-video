@@ -1,0 +1,18 @@
+<!-- Thanh tên: tên dịch vụ / kỹ thuật viên / sản phẩm. vars: name, sub -->
+<template><div class="l-box"><div class="l-bar"></div><div class="l-txt"><div class="l-name">{{name}}</div><div class="l-sub">{{sub}}</div></div></div></template>
+<style>
+.blk-lower-third { justify-content: flex-start !important; padding-left: 6%; }
+.blk-lower-third .l-box { display: flex; align-items: stretch; background: rgba(0,0,0,.55); border-radius: var(--r); overflow: hidden; max-width: 80%; }
+.blk-lower-third .l-bar { width: calc(var(--u) * .8); background: var(--accent); }
+.blk-lower-third .l-txt { padding: calc(var(--u) * 1.1) calc(var(--u) * 2); }
+.blk-lower-third .l-name { font-family: var(--font-title); font-weight: 800; font-size: calc(var(--u) * 3.2); color: var(--ink); }
+.blk-lower-third .l-sub { font-family: var(--font-body); font-weight: 500; font-size: calc(var(--u) * 2.1); color: var(--ink); opacity: .9; }
+.blk-lower-third .l-sub:empty { display: none; }
+</style>
+<script>
+tl.set(el, { opacity: 1 }, S);
+tl.from(el + " .l-box", { x: -400, opacity: 0, duration: M.in, ease: M.ease }, S);
+tl.from(el + " .l-txt", { opacity: 0, x: -30, duration: M.in, ease: M.ease }, S + M.in * 0.5);
+tl.to(el + " .l-box", { x: -300, opacity: 0, duration: M.out, ease: "power2.in" }, S + D - M.out);
+tl.set(el, { opacity: 0 }, S + D);
+</script>

@@ -1,0 +1,29 @@
+extends: trend-tiktok
+name: truoc-sau
+mo_ta: Kết quả trước / sau liệu trình – chia đôi màn hình hoặc vuốt chuyển, nhấn mạnh sự thay đổi.
+hop_voi: [ket-qua, lieu-trinh, tri-mun, tham-nam]
+
+nhip:
+  do_dai_canh: [1.0, 2.5]
+  tong_thoi_luong: [12, 30]
+  huong_dan: >
+    Hook: hé lộ kết quả "SAU" 1 giây đầu rồi quay lại "TRƯỚC" (hoặc câu hỏi). Phần chính: 1 cảnh chia đôi
+    (clip có "split": TRƯỚC ở trên/trái, SAU ở dưới/phải) kèm khối before-after, HOẶC 2 clip nối nhau với
+    transition "wipeleft" và tag "TRƯỚC" / "SAU". Giữa video: vài cảnh quá trình làm (step).
+    BẮT BUỘC: cùng góc máy, cùng ánh sáng, cùng màu cho TRƯỚC và SAU; ghi chú "Kết quả tuỳ cơ địa" (vars.note).
+    Hỏi người dùng đã có đồng ý của khách chưa nếu lộ mặt.
+  khoi_do_hoa: [title, before-after, step, cta]
+
+transition: {type: none, duration: 0.3}
+zoom: {default: none, punch: 1.1, amount: 0.06}
+
+grade:              # trung tính – không làm đẹp khác nhau giữa trước và sau
+  contrast: 1.03
+  brightness: 0.0
+  saturation: 1.03
+  gamma: 1.0
+  warmth: 0.0
+  vignette: false
+
+captions: {mode: karaoke, max_words: 3, uppercase: true}
+music: {mood: [soi-dong, vui-tuoi], volume: 0.22}

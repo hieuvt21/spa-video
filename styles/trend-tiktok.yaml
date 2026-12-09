@@ -1,0 +1,65 @@
+name: trend-tiktok
+mo_ta: Nhanh, bắt trend – giới thiệu dịch vụ ngắn, video bán hàng, nội dung viral.
+hop_voi: [gioi-thieu-dich-vu, ban-hang, viral]
+
+nhip:
+  do_dai_canh: [0.6, 1.8]
+  tong_thoi_luong: [12, 35]
+  huong_dan: >
+    3 giây đầu phải có HOOK mạnh (khối title): câu hỏi / kết quả bất ngờ / con số ("Da sáng hơn sau 1 buổi?").
+    Cắt sát lời nói, bỏ hết khoảng lặng và câu vấp. Xen kẽ cảnh thường và cảnh "punch" để tạo nhịp; nếu có nhạc,
+    cắt theo nhịp (beats.py). Chữ lớn, ngắn. Kết bằng khối cta rõ ràng.
+  khoi_do_hoa: [title, tag, cta]
+
+transition: {type: none, duration: 0.15}
+zoom:
+  default: none
+  punch: 1.15
+  amount: 0.1
+
+grade:
+  contrast: 1.07
+  brightness: 0.01
+  saturation: 1.14
+  gamma: 1.0
+  warmth: 0.015
+  vignette: false
+  lut: null
+
+graphics:
+  font_title: Segoe UI Black
+  font_body: Segoe UI
+  radius: 2.2
+  motion: nang-dong
+
+captions:
+  enabled: true
+  mode: karaoke
+  max_words: 3
+  size: 0.046
+  font: Arial
+  color: "#FFFFFF"
+  highlight: "#FFE14D"
+  bold: true
+  box: false
+  uppercase: true
+  pop: true
+  margin_bottom: 0.26
+
+texts:
+  font: Arial
+  title_size: 0.058
+  title_color: "#FFFFFF"
+  title_outline: "#000000"
+  tag_size: 0.034
+  tag_text: "#FFFFFF"
+  cta_size: 0.052
+
+music:
+  mood: [soi-dong, vui-tuoi]
+  volume: 0.22
+
+end_card:
+  enabled: true
+  duration: 2.5
+  transition: fade

@@ -1,0 +1,16 @@
+<!-- Bước trong quy trình dịch vụ. vars: num (vd "BƯỚC 1"), text -->
+<template><div class="s-row"><div class="s-num">{{num}}</div><div class="s-text">{{text}}</div></div></template>
+<style>
+.blk-step .s-row { display: flex; align-items: center; gap: calc(var(--u) * 1.2); max-width: 88%; }
+.blk-step .s-num { background: var(--accent); color: var(--ink); font-family: var(--font-title); font-weight: 900; white-space: nowrap;
+  font-size: calc(var(--u) * 2.6); padding: calc(var(--u) * .8) calc(var(--u) * 1.6); border-radius: var(--r); }
+.blk-step .s-text { font-family: var(--font-title); font-weight: 800; font-size: calc(var(--u) * 3.4); color: var(--ink);
+  text-shadow: 0 calc(var(--u) * .2) calc(var(--u) * 1) rgba(0,0,0,.7); }
+</style>
+<script>
+tl.set(el, { opacity: 1 }, S);
+tl.from(el + " .s-num", { scale: 0, rotation: -12, duration: M.in, ease: M.pop }, S);
+tl.from(el + " .s-text", { x: 80, opacity: 0, duration: M.in, ease: M.ease }, S + 0.15);
+tl.to(el + " .s-row", { opacity: 0, duration: M.out }, S + D - M.out);
+tl.set(el, { opacity: 0 }, S + D);
+</script>

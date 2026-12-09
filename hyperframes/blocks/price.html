@@ -1,0 +1,19 @@
+<!-- Thẻ giá / khuyến mãi. vars: title, price, note -->
+<template><div class="p-card"><div class="p-title">{{title}}</div><div class="p-price">{{price}}</div><div class="p-note">{{note}}</div></div></template>
+<style>
+.blk-price .p-card { width: 80%; background: var(--accent); color: var(--ink); text-align: center; border-radius: calc(var(--r) * 1.6);
+  padding: calc(var(--u) * 2) calc(var(--u) * 2.5); box-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0,0,0,.4); }
+.blk-price .p-title { font-family: var(--font-body); font-weight: 700; font-size: calc(var(--u) * 3.1); }
+.blk-price .p-price { font-family: var(--font-title); font-weight: 900; font-size: calc(var(--u) * 7.5); line-height: 1.1; margin-top: calc(var(--u) * .6); }
+.blk-price .p-note { font-family: var(--font-body); font-weight: 600; font-size: calc(var(--u) * 2.2); opacity: .95; margin-top: calc(var(--u) * .5); }
+.blk-price .p-note:empty, .blk-price .p-title:empty { display: none; }
+</style>
+<script>
+tl.set(el, { opacity: 1 }, S);
+tl.from(el + " .p-card", { scale: 0.6, y: 80, opacity: 0, duration: M.in, ease: M.pop }, S);
+tl.from(el + " .p-price", { scale: 1.6, opacity: 0, duration: 0.4, ease: "power3.out" }, S + M.in * 0.6);
+const pulses = Math.max(0, Math.floor((D - M.in - M.out - 0.6) / 0.5));
+if (pulses > 0) tl.to(el + " .p-price", { scale: 1.08, duration: 0.25, yoyo: true, repeat: Math.min(pulses, 6) * 2 - 1, ease: "sine.inOut" }, S + M.in + 0.4);
+tl.to(el + " .p-card", { y: -60, opacity: 0, duration: M.out, ease: "power2.in" }, S + D - M.out);
+tl.set(el, { opacity: 0 }, S + D);
+</script>

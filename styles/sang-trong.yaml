@@ -1,0 +1,63 @@
+name: sang-trong
+mo_ta: Sang trọng, thư giãn – không gian spa, liệu trình chăm sóc, sản phẩm cao cấp.
+hop_voi: [khong-gian-spa, lieu-trinh, san-pham-cao-cap]
+
+# Gợi ý cho Claude khi lên bản dựng
+nhip:
+  do_dai_canh: [2.5, 5.0]     # giây / cảnh
+  tong_thoi_luong: [20, 45]
+  huong_dan: >
+    Mở đầu bằng cảnh đẹp nhất (không gian, ánh nến, sản phẩm cận cảnh) kèm câu hook nhẹ nhàng (khối title).
+    Ưu tiên cảnh tĩnh, chuyển động chậm, tay kỹ thuật viên, texture sản phẩm. Ít chữ, chữ thanh lịch.
+    Dùng lower-third giới thiệu tên liệu trình. Kết bằng cảnh khách thư giãn / kết quả + màn kết.
+  khoi_do_hoa: [title, lower-third, cta]
+
+transition: {type: fade, duration: 0.6}   # fade | dissolve | fadeblack | smoothleft | circleopen | none
+zoom:
+  default: in        # in | out | none | punch
+  amount: 0.06
+
+grade:               # ấm, mềm, da hồng nhẹ
+  contrast: 1.02
+  brightness: 0.015
+  saturation: 1.04
+  gamma: 1.02
+  warmth: 0.035
+  vignette: true
+  lut: null          # file .cube nếu có, vd brand/luts/am-ap.cube
+
+graphics:            # đồ hoạ HyperFrames (màu lấy theo brand.yaml nếu có)
+  font_title: Times New Roman
+  font_body: Segoe UI
+  radius: 1.2
+  motion: mem-mai    # mem-mai | nang-dong
+
+captions:
+  enabled: true
+  mode: line         # line = cả câu; karaoke = tô màu từng từ
+  max_words: 7
+  size: 0.04
+  font: Times New Roman
+  color: "#FFFFFF"
+  bold: false
+  box: false
+  uppercase: false
+  margin_bottom: 0.20
+
+texts:
+  font: Times New Roman
+  title_size: 0.05
+  title_color: "#FFFFFF"
+  title_outline: "#3A2E26"
+  tag_size: 0.03
+  tag_text: "#FFFFFF"
+  cta_size: 0.048
+
+music:
+  mood: [nhe-nhang, sang-trong]
+  volume: 0.28
+
+end_card:
+  enabled: true
+  duration: 3.0
+  transition: fadeblack

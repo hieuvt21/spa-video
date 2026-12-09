@@ -1,0 +1,13 @@
+<!-- Nhãn ngắn nền màu thương hiệu. vars: text -->
+<template><div class="g-pill">{{text}}</div></template>
+<style>
+.blk-tag .g-pill { background: var(--accent); color: var(--ink); font-family: var(--font-body); font-weight: 700;
+  font-size: calc(var(--u) * 3); padding: calc(var(--u) * 1) calc(var(--u) * 2.4); border-radius: 999px;
+  box-shadow: 0 calc(var(--u) * .6) calc(var(--u) * 2) rgba(0,0,0,.35); }
+</style>
+<script>
+tl.set(el, { opacity: 1 }, S);
+tl.from(el + " .g-pill", { scale: 0.4, opacity: 0, duration: M.in, ease: M.pop }, S);
+tl.to(el + " .g-pill", { scale: 0.8, opacity: 0, duration: M.out, ease: "power2.in" }, S + D - M.out);
+tl.set(el, { opacity: 0 }, S + D);
+</script>

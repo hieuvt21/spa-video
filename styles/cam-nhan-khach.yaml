@@ -1,0 +1,19 @@
+extends: sang-trong
+name: cam-nhan-khach
+mo_ta: Cảm nhận khách hàng – lời nói thật là chính, phụ đề rõ, xen cảnh làm dịch vụ.
+hop_voi: [feedback, cam-nhan, testimonial]
+
+nhip:
+  do_dai_canh: [2.0, 6.0]
+  tong_thoi_luong: [20, 60]
+  huong_dan: >
+    Hook: câu nói ấn tượng nhất của khách (đưa lên đầu, khối title trích dẫn ngắn).
+    Giữ lời nói gốc, cắt khoảng lặng/câu vấp, chèn B-roll (cảnh làm dịch vụ, audio=false) khi khách nói dài.
+    lower-third: tên khách CHỈ khi đã được đồng ý (hỏi người dùng), nếu không ghi "Khách hàng tại spa".
+    Nhạc rất nhỏ. Kết: kết quả + cta.
+  khoi_do_hoa: [title, lower-third, cta]
+
+transition: {type: dissolve, duration: 0.35}
+zoom: {default: none}
+captions: {mode: line, max_words: 7, size: 0.042, font: Segoe UI, bold: true, box: true}
+music: {mood: [nhe-nhang], volume: 0.15}

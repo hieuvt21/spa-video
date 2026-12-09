@@ -1,0 +1,11 @@
+{
+  "name": "spa-video",
+  "owner": { "name": "spa-video" },
+  "plugins": [
+    {
+      "name": "spa-video",
+      "source": "./",
+      "description": "Dựng video Spa / làm đẹp cho TikTok và Facebook bằng ffmpeg + HyperFrames."
+    }
+  ]
+}
