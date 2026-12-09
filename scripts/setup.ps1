@@ -111,7 +111,8 @@ if (-not $SkipTest) {
 
 $marker = Join-Path $env:LOCALAPPDATA "spa-video\setup.json"
 New-Item -ItemType Directory -Force (Split-Path $marker) | Out-Null
-@{ hyperframes = $HF; deepfilternet = $(if ($NoDenoise) { $null } else { $DF }); python = $py; project = $ProjectDir; gpu = [bool]($Gpu -and $hasNvidia); date = (Get-Date -Format s); loi = $fail } |
+$rev = (Get-Content -Raw -Encoding UTF8 (Join-Path $here "setup-rev.json") | ConvertFrom-Json).rev
+@{ setup_rev = $rev; hyperframes = $HF; deepfilternet = $(if ($NoDenoise) { $null } else { $DF }); python = $py; project = $ProjectDir; gpu = [bool]($Gpu -and $hasNvidia); date = (Get-Date -Format s); loi = $fail } |
     ConvertTo-Json | Set-Content -Encoding UTF8 $marker
 
 Write-Host ""

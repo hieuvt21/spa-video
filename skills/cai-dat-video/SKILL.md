@@ -8,6 +8,10 @@ argument-hint: "[thư mục dự án, mặc định C:\\video-claude]"
 
 Trả lời bằng tiếng Việt. `P` = thư mục plugin (hai cấp trên thư mục skill này).
 
+0. **Cài lại sau khi cập nhật plugin** (hook báo "Plugin vừa được cập nhật và cần cài thêm…"): đọc
+   `%LOCALAPPDATA%\spa-video\setup.json` để giữ lựa chọn cũ (`project`, `gpu` → `-Gpu`, `deepfilternet` null → `-NoDenoise`),
+   nói ngắn những gì sẽ cài thêm (theo thông báo của hook), rồi chạy thẳng bước 2 với `-SkipTest` – không hỏi lại từ đầu.
+   Chỉ hỏi khi bản mới có tuỳ chọn mới mà lần trước chưa chọn.
 1. **Hỏi trước khi cài** – một AskUserQuestion:
    - **Thư mục dự án**: `C:\video-claude (Recommended)` · `Thư mục hiện tại` (chỉ khi khác) – hoặc gõ đường dẫn khác ở "Other".
    - **Tuỳ chọn thêm** (multiSelect): `Lọc ồn DeepFilterNet (~26MB) (Recommended)` · `Tải sẵn model phiên âm (~1.6GB)` ·

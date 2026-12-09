@@ -15,7 +15,12 @@ Chỉ hỗ trợ Windows.
    (mặc định `C:\video-claude`) và chạy thử.
 4. Mở Claude Code **tại thư mục dự án** và gõ `/edit-video`.
 
-Cập nhật plugin: `/plugin` → Marketplaces → cập nhật (hoặc bật tự cập nhật).
+Cập nhật plugin: `/plugin` → Marketplaces → `spa-video` → bật auto-update (hoặc `/plugin marketplace update spa-video`),
+rồi mở lại Claude Code. Nếu bản mới cần thêm công cụ, khi mở Claude Code sẽ có thông báo nhắc chạy lại `/cai-dat-video`.
+
+**Khi sửa plugin (người bảo trì):** tăng `version` trong `.claude-plugin/plugin.json` mỗi lần đẩy lên (các máy dựa vào số này
+để nhận bản mới). Nếu `setup.ps1` cài thêm/đổi công cụ, tăng thêm `rev` trong `scripts/setup-rev.json` và ghi một dòng
+vào `lich_su` – máy đã cài với `rev` cũ sẽ được nhắc cài lại.
 
 ## Lệnh
 | Lệnh | Việc |
