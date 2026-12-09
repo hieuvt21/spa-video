@@ -39,6 +39,7 @@ Thời gian của **clip** (`in`, `out`) tính theo **file gốc**. Thời gian 
 | `targets` | `["tiktok"]` | `tiktok` (9:16 – TikTok/Reels/Shorts), `facebook-feed` (4:5), `vuong` (1:1), `ngang` (16:9) |
 | `fps` | 30 | |
 | `style_override` | – | ghi đè mục bất kỳ của phong cách, vd `{"grade": {"warmth": 0.06}}` |
+| `denoise` | false | lọc ồn nền (DeepFilterNet) cho mọi clip có tiếng: `nhe` (−12 dB, tự nhiên), `vua` (−20 dB), `manh` (lọc tối đa), hoặc số dB. Clip có thể ghi đè bằng `denoise` riêng (`false` để tắt). Lấy theo `goi_y_loc_on` của analyze. Thiếu DeepFilterNet → tự bỏ qua |
 
 ## Trường của mỗi clip
 | Trường | Mặc định | Ý nghĩa |
@@ -51,6 +52,7 @@ Thời gian của **clip** (`in`, `out`) tính theo **file gốc**. Thời gian 
 | `focus_x`, `focus_y` | 0.5 | điểm giữ lại khi cắt khung (0 = trái/trên, 1 = phải/dưới) – xem `mat_nguoi` trong kết quả analyze |
 | `audio` | true | false = tắt tiếng clip (B-roll chỉ có nhạc) |
 | `volume` | 1.0 | âm lượng tiếng gốc |
+| `denoise` | theo mục chung | lọc ồn riêng cho clip này: `nhe` / `vua` / `manh` / `false` |
 | `captions` | true | false = không hiện phụ đề cho đoạn này |
 | `split` | – | chia đôi khung: `{"src", "in", "focus_x", "focus_y", "scale"}`; dọc → clip chính ở trên, split ở dưới; ngang → trái/phải. Dùng với khối `before-after` |
 | `transition` | theo style | chuyển cảnh **sang clip kế tiếp**: `none`, `fade`, `dissolve`, `fadeblack`, `fadewhite`, `smoothleft`, `smoothup`, `slideleft`, `wipeleft`, `circleopen`, `zoomin`… |

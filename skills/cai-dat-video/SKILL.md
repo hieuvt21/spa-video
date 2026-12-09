@@ -10,15 +10,17 @@ Trả lời bằng tiếng Việt. `P` = thư mục plugin (hai cấp trên thư
 
 1. **Hỏi trước khi cài** – một AskUserQuestion:
    - **Thư mục dự án**: `C:\video-claude (Recommended)` · `Thư mục hiện tại` (chỉ khi khác) – hoặc gõ đường dẫn khác ở "Other".
-   - **Tuỳ chọn thêm** (multiSelect): `Tải sẵn model phiên âm (~1.6GB)` · `Dùng card NVIDIA để phiên âm nhanh hơn (~1GB)`
-     (chỉ đưa lựa chọn GPU khi `nvidia-smi` có trên máy).
+   - **Tuỳ chọn thêm** (multiSelect): `Lọc ồn DeepFilterNet (~26MB) (Recommended)` · `Tải sẵn model phiên âm (~1.6GB)` ·
+     `Dùng card NVIDIA để phiên âm nhanh hơn (~1GB)` (chỉ đưa lựa chọn GPU khi `nvidia-smi` có trên máy).
    Nói rõ sẽ cài bằng winget/pip/npm: ffmpeg, Python 3.12 (nếu chưa có Python 3.10+), thư viện Python
-   (faster-whisper, pyyaml, pillow, numpy, opencv, yt-dlp), Node.js LTS (nếu dưới 22.19), HyperFrames + Chrome để render,
-   và **tắt gửi dữ liệu thống kê (telemetry) của HyperFrames**.
+   (faster-whisper, pyyaml, pillow, numpy, opencv 4.x, yt-dlp), Node.js LTS (nếu dưới 22.19), HyperFrames + Chrome để render,
+   **tắt gửi dữ liệu thống kê (telemetry) của HyperFrames**, và (nếu chọn) tải `deep-filter.exe` 0.5.6 từ GitHub chính thức
+   của DeepFilterNet vào `%LOCALAPPDATA%\spa-video\bin` – script kiểm tra mã SHA256 cố định, sai thì xoá và bỏ qua.
 2. **Chạy** (nền, có thể mất 5–20 phút lần đầu):
    ```
-   powershell -NoProfile -ExecutionPolicy Bypass -File "<P>/scripts/setup.ps1" -ProjectDir "<thư mục>" [-Model] [-Gpu]
+   powershell -NoProfile -ExecutionPolicy Bypass -File "<P>/scripts/setup.ps1" -ProjectDir "<thư mục>" [-Model] [-Gpu] [-NoDenoise]
    ```
+   `-NoDenoise` khi người dùng KHÔNG chọn lọc ồn.
    Script chạy lại an toàn: phần đã có thì bỏ qua. Cuối cùng nó tạo cấu trúc thư mục dự án (không ghi đè file có sẵn)
    và chạy thử toàn bộ quy trình (`selftest.py`, bản nháp TikTok có đồ hoạ).
 3. **Đọc kết quả**: mỗi bước `[OK]` / `[LOI]`. Có lỗi → giải thích ngắn + cách xử lý:

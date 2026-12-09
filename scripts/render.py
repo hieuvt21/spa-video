@@ -18,6 +18,7 @@ import shutil
 import time
 from pathlib import Path
 
+import denoise
 import graphics
 from common import (BRAND, SUA, WORK, clip_work_dir, deep_merge, ffmpeg, fmt_t, load_style, load_yaml, probe, read_json,
                     resolve, run, target_spec, write_json)
@@ -88,7 +89,8 @@ def video_chain(info: dict, W: int, H: int, fps: int, speed: float, dur: float, 
     return vf
 
 
-def render_segment(clip: dict, idx: int, W: int, H: int, fps: int, style: dict, rdir: Path, enc: list) -> Path:
+def render_segment(clip: dict, idx: int, W: int, H: int, fps: int, style: dict, rdir: Path, enc: list,
+                   denoise_default=False) -> Path:
     src = resolve(clip["src"])
     info = probe(src)
     t_in = float(clip.get("in", 0))
@@ -127,6 +129,13 @@ def render_segment(clip: dict, idx: int, W: int, H: int, fps: int, style: dict, 
         fc = f"[0:v]{','.join(vf + post)}[v]"
 
     if clip.get("audio", True) and info["has_audio"]:
+        a_in = "0:a"
+        level = clip.get("denoise", denoise_default)
+        if level:
+            wav = denoise.denoise(src, level)
+            if wav:
+                cmd += ["-ss", f"{t_in:.3f}", "-t", f"{src_dur:.3f}", "-i", wav]
+                a_in = f"{n_in}:a"
         af = ["asetpts=PTS-STARTPTS"]
         if speed != 1.0:
             af.append(atempo_chain(speed))
@@ -134,7 +143,7 @@ def render_segment(clip: dict, idx: int, W: int, H: int, fps: int, style: dict, 
         if style.get("voice_cleanup", True):
             af.append("highpass=f=80")
         af.append("aresample=48000,aformat=channel_layouts=stereo")
-        fc += f";[0:a]{','.join(af)}[a]"
+        fc += f";[{a_in}]{','.join(af)}[a]"
     else:
         cmd += ["-f", "lavfi", "-t", f"{dur:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
         fc += f";[{n_in}:a]anull[a]"
@@ -383,7 +392,7 @@ def render_target(edit: dict, edit_path: Path, st: dict, br: dict, target: str, 
         print(f"[{i + 1}/{len(clips)}] {Path(c['src']).name} {c.get('in', 0)}–{c.get('out', 'hết')}s"
               + (" + chia đôi" if c.get("split") else ""), flush=True)
         if not plan:
-            segs.append(render_segment(c, i, W, H, fps, st, rdir, enc_seg))
+            segs.append(render_segment(c, i, W, H, fps, st, rdir, enc_seg, edit.get("denoise", st.get("denoise", False))))
     if endc and not plan:
         segs.append(render_end_card(len(clips), W, H, fps, float(endc.get("duration", 3)),
                                     endc.get("color") or br.get("mau_nen", "#1E1A17"), rdir, enc_seg))

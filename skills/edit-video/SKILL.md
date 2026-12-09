@@ -35,6 +35,10 @@ python "<P>/scripts/transcribe.py" <thư-mục-nhóm>      # tổng > 2 phút: c
 ```
 - **Xem mọi ảnh lưới** in ra (Read). Ô ghi `mm:ss`, `S` = độ sáng, `N` = độ nét. Ghi chú: cảnh đẹp, cảnh lỗi (mờ N thấp, tối S<50, rung, bừa bộn), cảnh lộ mặt khách.
 - Đọc `transcript.txt` (đường dẫn trong `work_dir` của `.work/analysis.json`). Sửa lỗi chính tả trong `transcript.json` (trường `w`) trước khi render.
+- **Tiếng ồn**: analyze in `ồn nền … dB → nên lọc ồn mức '<muc>'` (máy xông, quạt, điều hoà). Clip có gợi ý → đặt
+  `"denoise": "<muc>"` cho clip đó (nhiều clip cùng ồn → đặt ở mục chung) và nêu trong bản tóm tắt ("Lọc ồn: vừa – có tiếng máy xông").
+  transcribe.py tự phiên âm trên bản đã lọc. Nghe thử: `python "<P>/scripts/denoise.py" <clip> --nghe 5 10` (đưa người dùng 2 file trước/sau).
+  Giọng nghe "khô/méo" → hạ mức (`manh` → `vua` → `nhe`). Lọc ồn không xử lý được tiếng người khác nói chen.
 - Footage ngang nhưng xuất dọc: dùng `mat_nguoi.focus_x/focus_y` gợi ý để giữ mặt/sản phẩm trong khung.
 - Nhạc đã chọn + phong cách nhịp nhanh → `python "<P>/scripts/beats.py" <file-nhạc>` và đặt điểm cắt gần phách.
 

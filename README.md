@@ -51,5 +51,6 @@ reference/        edit-json.md, quang-cao-my-pham.md
 ```
 
 ## Công nghệ
-ffmpeg · faster-whisper (phiên âm tại máy) · HyperFrames 0.10.28 (HTML → video, telemetry tắt) · OpenCV · yt-dlp.
+ffmpeg · faster-whisper (phiên âm tại máy) · HyperFrames 0.10.28 (HTML → video, telemetry tắt) · OpenCV 4.x · yt-dlp ·
+DeepFilterNet 0.5.6 (lọc tiếng máy xông, quạt, điều hoà – tuỳ chọn, mặc định có; tải từ GitHub chính thức, kiểm tra SHA256).
 Không gửi footage lên dịch vụ nào; mọi xử lý chạy trên máy (trừ tải video mẫu từ link và tải thư viện khi cài).

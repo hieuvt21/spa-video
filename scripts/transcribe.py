@@ -26,10 +26,14 @@ def glossary_prompt() -> str | None:
     return ("Video spa làm đẹp. " + ", ".join(words) + ".") if words else None
 
 
-def transcribe(path: Path, model, lang: str) -> dict:
-    # Giải mã bằng ffmpeg -> mảng float32 16kHz mono (không cần PyAV)
+def transcribe(path: Path, model, lang: str, loc_on: str | None = None) -> dict:
+    # Giải mã bằng ffmpeg -> mảng float32 16kHz mono (không cần PyAV). Footage ồn: phiên âm trên bản đã lọc ồn.
     import numpy as np
-    raw = subprocess.run([ffmpeg(), "-hide_banner", "-loglevel", "error", "-i", str(path), "-vn", "-ac", "1",
+    src = path
+    if loc_on:
+        from denoise import denoise
+        src = denoise(path, loc_on) or path
+    raw = subprocess.run([ffmpeg(), "-hide_banner", "-loglevel", "error", "-i", str(src), "-vn", "-ac", "1",
                           "-ar", "16000", "-f", "f32le", "-"], capture_output=True, check=True).stdout
     audio = np.frombuffer(raw, dtype=np.float32).copy()
     segs, info = model.transcribe(audio, language=lang, word_timestamps=True, vad_filter=True,
@@ -94,6 +98,8 @@ def main():
     ap.add_argument("--lang", default="vi")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--cpu", action="store_true", help="bắt buộc chạy CPU")
+    ap.add_argument("--loc-on", choices=["nhe", "vua", "manh", "khong"], default=None,
+                    help="lọc ồn trước khi phiên âm (mặc định: theo gợi ý của analyze.py)")
     a = ap.parse_args()
     files = [resolve(f) for f in a.files] or list_media(resolve(a.folder) if a.folder else GOC, VIDEO_EXT, recursive=True)
     todo = []
@@ -111,14 +117,21 @@ def main():
     model, device = load_model(a.model, a.cpu)
     for f in todo:
         print(f"== Phiên âm {f.name} ...", flush=True)
+        loc = a.loc_on
+        if loc is None:  # tự lọc khi analyze.py đã đo thấy ồn
+            info_p = clip_work_dir(f) / "info.json"
+            if info_p.exists():
+                loc = json.loads(info_p.read_text(encoding="utf-8-sig")).get("goi_y_loc_on")
+        if loc == "khong":
+            loc = None
         try:
-            res = transcribe(f, model, a.lang)
+            res = transcribe(f, model, a.lang, loc)
         except Exception as e:  # thường do thiếu thư viện CUDA (cublas/cudnn) -> chạy lại bằng CPU
             if device == "cpu":
                 raise
             print(f"   GPU lỗi ({str(e)[:120]}), chuyển sang CPU...", flush=True)
             model, device = load_model(a.model, True)
-            res = transcribe(f, model, a.lang)
+            res = transcribe(f, model, a.lang, loc)
         wd = clip_work_dir(f)
         (wd / "transcript.json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
         lines = [f"[{fmt_t(s['start'])} - {fmt_t(s['end'])}] {s['text']}" for s in res["segments"]]

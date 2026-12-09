@@ -82,9 +82,9 @@ def face_focus(frames: list) -> dict | None:
     """Gợi ý focus_x/focus_y (0..1) từ vị trí khuôn mặt – dùng khi cắt khung ngang -> dọc. Cần opencv (tuỳ chọn)."""
     try:
         import cv2
-    except ImportError:
+        det = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+    except Exception:  # thiếu opencv hoặc opencv 5.x (đã bỏ Haar) -> bỏ qua gợi ý
         return None
-    det = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
     xs, ys, hit = [], [], 0
     for t, p, _ in frames:
         img = cv2.imread(str(p))
@@ -129,6 +129,11 @@ def analyze(path: Path, n_max: int, do_scenes: bool, force: bool = False) -> dic
     info["scene_changes"] = scene_changes(path) if do_scenes else None
     info["silences"] = silences(path) if info["has_audio"] else []
     info["mat_nguoi"] = face_focus(frames)
+    if info["has_audio"]:
+        from denoise import noise_floor
+        nf = noise_floor(path)
+        info["on_nen_db"] = nf
+        info["goi_y_loc_on"] = None if nf is None else ("manh" if nf > -38 else "vua" if nf > -48 else "nhe" if nf > -56 else None)
     info["work_dir"] = str(wd)
     cached.write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
     return info
@@ -156,11 +161,15 @@ def main():
               f"{info.get('fps')}fps  audio={'có' if info['has_audio'] else 'không'}  "
               f"đổi cảnh={len(sc) if sc is not None else '-'}  khoảng lặng={len(info['silences'])}"
               + (f"  mặt người: {mat['so_khung_co_mat']} khung, focus ({mat.get('focus_x')},{mat.get('focus_y')})"
-                 if mat.get("so_khung_co_mat") else ""))
+                 if mat.get("so_khung_co_mat") else "")
+              + (f"  ồn nền {info.get('on_nen_db')} dB" + (f" → nên lọc ồn mức '{info['goi_y_loc_on']}'"
+                                                         if info.get("goi_y_loc_on") else " (sạch)")
+                 if info.get("on_nen_db") is not None else ""))
         for s in info["sheets"]:
             print(f"   ảnh lưới: {s}")
         summary.append({k: info[k] for k in ("file", "duration", "width", "height", "orientation", "fps", "has_audio",
-                                              "scene_changes", "silences", "mat_nguoi", "sheets", "work_dir") if k in info})
+                                              "scene_changes", "silences", "mat_nguoi", "on_nen_db", "goi_y_loc_on",
+                                              "sheets", "work_dir") if k in info})
     (WORK / "analysis.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Tổng hợp: {WORK / 'analysis.json'}")
 
