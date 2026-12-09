@@ -8,7 +8,7 @@ Chỉ hỗ trợ Windows.
 1. Cài [Claude Code](https://claude.com/claude-code) và Git.
 2. Trong Claude Code:
    ```
-   /plugin marketplace add <tai-khoan-github>/spa-video
+   /plugin marketplace add hieuvt21/spa-video
    /plugin install spa-video@spa-video
    ```
 3. Mở lại Claude Code, gõ `/cai-dat-video` – tự cài ffmpeg, Python + thư viện, Node.js, HyperFrames, tạo thư mục dự án
