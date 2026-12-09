@@ -1,0 +1,71 @@
+---
+name: huong-dan-video
+description: Hiển thị hướng dẫn sử dụng plugin spa-video – danh sách mọi lệnh (dựng video, sửa video, phong cách, brand, cài đặt), cách dùng thư mục dự án, mẹo quay footage và trạng thái hiện tại của dự án. Dùng khi người dùng gõ /huong-dan-video, hỏi "plugin dùng thế nào", "có những lệnh gì", "làm sao để đổi brand/phong cách".
+argument-hint: "[chủ đề: lenh | dung-video | phong-cach | brand | thu-muc | quay | loi]"
+---
+
+# /huong-dan-video – hướng dẫn plugin spa-video
+
+Trả lời bằng tiếng Việt, trình bày gọn bằng bảng/markdown. `P` = thư mục plugin (hai cấp trên thư mục skill này).
+**Chỉ hiển thị hướng dẫn – không chạy dựng video, không sửa file.**
+
+## Không có đối số
+1. Nếu đang ở thư mục dự án (có `video-goc`): chạy `python "<P>/scripts/overview.py"` để lấy trạng thái.
+   Không phải thư mục dự án → bỏ qua bước này, nhắc mở Claude Code tại thư mục dự án (mặc định `C:\video-claude`).
+2. In **bảng lệnh** dưới đây (nguyên văn, có thể rút gọn mô tả), rồi 2–4 dòng **"Trạng thái dự án"** từ overview
+   (số nhóm footage chưa xuất, nhạc, brand đã điền chưa/logo, số phong cách tự tạo) kèm **gợi ý việc nên làm tiếp**
+   (vd brand chưa điền → `/brand-video`; nhac-nen trống → thêm nhạc; có footage chưa xuất → `/edit-video`).
+3. Kết thúc bằng một dòng: "Xem chi tiết: `/huong-dan-video <chủ đề>` – lenh, dung-video, phong-cach, brand, thu-muc, quay, loi".
+
+### Bảng lệnh
+| Lệnh | Việc |
+|---|---|
+| `/edit-video` | Dựng video mới. Hỏi: Tự động / Thủ công, nền tảng (TikTok 9:16, Facebook 4:5…), nhóm footage |
+| `/edit-video tu-dong tiktok` | Dựng tự động cho TikTok, bỏ qua menu (đối số: `tu-dong`/`thu-cong`, `tiktok`/`facebook`/`ca-hai`/`vuong`/`ngang`, tên phong cách) |
+| `/edit-video sua <ten>` | Sửa video đã dựng: đổi cảnh, chữ, nhạc, phong cách… rồi xuất lại |
+| `/phong-cach-video` | Tạo phong cách mới từ video mẫu (file trong `video-mau` hoặc dán link) |
+| `/phong-cach-video danh-sach` | Xem các phong cách và video mẫu đã phân tích |
+| `/phong-cach-video xem <ten>` | Xem chi tiết một phong cách |
+| `/phong-cach-video sua <ten> [mô tả]` | Sửa phong cách (kể cả phong cách có sẵn), vd `sua sang-trong cắt nhanh hơn, màu ấm hơn` |
+| `/phong-cach-video thu <ten>` | Dựng bản nháp ~10s để xem thử phong cách |
+| `/phong-cach-video xoa <ten>` | Xoá phong cách tự tạo (có hỏi xác nhận) |
+| `/brand-video` | Menu sửa thương hiệu: thông tin, logo, màu & font, xem thử |
+| `/brand-video xem` | Xem brand hiện tại |
+| `/brand-video <mô tả>` | Sửa nhanh, vd `/brand-video đổi hotline thành 0912 345 678` |
+| `/brand-video logo <file>` | Đặt logo (tự xoá nền trắng nếu cần) |
+| `/brand-video mau` · `font <file>` | Lấy màu từ logo · thêm font riêng |
+| `/brand-video thuat-ngu <từ…>` | Thêm tên dịch vụ/sản phẩm để phụ đề viết đúng |
+| `/brand-video khoi-phuc` | Quay lại brand/logo trước đó |
+| `/cai-dat-video` | Cài / kiểm tra công cụ trên máy (máy mới, hoặc khi báo thiếu) |
+| `/huong-dan-video` | Hướng dẫn này |
+
+Ngoài lệnh, có thể nói tự nhiên: "dựng video peel da cho TikTok 30 giây", "làm video giống link này", "đổi logo sang góc phải".
+
+## Có đối số → chỉ in phần tương ứng (ngắn gọn)
+- `lenh` → bảng lệnh.
+- `dung-video` → quy trình `/edit-video`:
+  1. Chọn chế độ + nền tảng + nhóm footage.
+  2. Plugin phân tích: ảnh lưới khung hình, phiên âm lời nói, **chấm điểm từng giây** (nét, rung, sáng, thao tác, mặt, lời) →
+     danh sách **đoạn nổi bật** và đoạn nên tránh; đo tiếng ồn → gợi ý lọc ồn.
+  3. Tự động: AI chọn phong cách, hook, cảnh, nhạc, đồ hoạ → **bản tóm tắt để duyệt** → render.
+     Thủ công: bạn chọn phong cách, thời lượng, nhạc, phụ đề; duyệt hook → bảng cảnh → bản nháp.
+  4. Render (~1–2 phút/nền tảng), kiểm tra chất lượng, giao file trong `video-sua/<ten>/`
+     (video từng nền tảng, `.srt`, ảnh bìa, `dang-bai.txt` caption + hashtag, `ban-dung.json`).
+- `phong-cach` → 7 phong cách có sẵn (`sang-trong`, `trend-tiktok`, `truoc-sau`, `quy-trinh`, `review-san-pham`,
+  `khuyen-mai`, `cam-nhan-khach` – lấy mô tả từ overview) + cách tạo/sửa/thử/xoá. Phong cách tự tạo và bản đã chỉnh
+  nằm trong `phong-cach/` của dự án; kết quả phân tích video mẫu lưu trong `video-mau/da-phan-tich.json` (không phân tích lại).
+- `brand` → brand gồm: tên spa, hotline, địa chỉ, slogan, màu nhấn/nền/chữ, font tiêu đề/chữ, logo (vị trí, cỡ, độ đậm),
+  từ điển thuật ngữ. Áp tự động vào logo trên video, đồ hoạ, phụ đề, màn kết, ảnh bìa. Sửa bằng `/brand-video`
+  (mỗi lần sửa có lưu bản cũ trong `brand/_cu/`). Có thể sửa tay `brand/brand.yaml`. Video đã xuất không tự đổi → `/edit-video sua <ten>`.
+- `thu-muc` → cây thư mục dự án:
+  `video-goc` (footage, chia thư mục con theo video) · `video-mau` (video mẫu + `links.txt`) · `video-sua` (thành phẩm) ·
+  `nhac-nen` (nhạc có bản quyền, tên theo mood: `nhe-nhang_`, `soi-dong_`, `sang-trong_`, `vui-tuoi_`) ·
+  `brand` (brand.yaml, logo.png, fonts/, thuat-ngu.txt) · `phong-cach` (phong cách riêng) · `.work` (bộ nhớ tạm, xoá được).
+  Plugin không bao giờ sửa/xoá footage, video mẫu, nhạc.
+- `quay` → mẹo quay để AI dựng tốt: quay dọc 9:16; giữ máy chắc/tripod (cảnh rung bị chấm điểm thấp); đủ sáng;
+  mỗi cảnh 3–10s; nói rõ, gần mic, tắt máy xông/quạt nếu được (có lọc ồn nhưng nguồn sạch vẫn tốt hơn); quay cận
+  sản phẩm/texture/tay thao tác; cảnh trước–sau cùng góc, cùng ánh sáng; xin đồng ý khi quay mặt khách.
+- `loi` → xử lý sự cố: hook báo thiếu công cụ → `/cai-dat-video`; "đồ hoạ: dùng chữ thường" → HyperFrames lỗi, video
+  vẫn dùng được, chạy lại `/cai-dat-video`; phụ đề sai tên riêng → `/brand-video thuat-ngu`; tiếng ồn → lọc ồn trong
+  `/edit-video` (mức nhẹ/vừa/mạnh); giọng bị méo sau lọc → hạ mức; render chậm → bình thường ~1–2 phút/nền tảng;
+  cập nhật plugin → `/plugin` → Marketplaces → cập nhật.

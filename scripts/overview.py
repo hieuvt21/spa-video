@@ -57,7 +57,7 @@ def main():
     print("Phong cách:")
     for s in data["phong_cach"]:
         print(f"  - {s['ten']} ({s['loai']}): {s['mo_ta']}")
-    print(f"Brand: {'đã điền' if brand_ok else 'CHƯA ĐIỀN brand/brand.yaml'}; logo: {'có' if data['brand']['logo'] else 'chưa có'}")
+    print(f"Brand: {'đã điền' if brand_ok else 'CHƯA ĐIỀN (gõ /brand-video)'}; logo: {'có' if data['brand']['logo'] else 'chưa có'}")
     print(f"Video mẫu đã phân tích: {data['video_mau_da_phan_tich']}")
 
 

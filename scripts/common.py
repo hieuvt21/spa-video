@@ -188,28 +188,34 @@ def style_path(name: str) -> Path | None:
     return None
 
 
-def load_style(name: str, _depth: int = 0) -> dict:
-    """Phong cách tự tạo (phong-cach/<ten>/style.yaml) ưu tiên hơn phong cách có sẵn; hỗ trợ 'extends'."""
-    p = style_path(name)
-    if not p:
+def load_style(name: str, _depth: int = 0, builtin_only: bool = False) -> dict:
+    """Phong cách tự tạo (phong-cach/<ten>/style.yaml) ưu tiên hơn phong cách có sẵn; hỗ trợ 'extends'.
+    Bản tự tạo trùng tên có `extends: <chính tên đó>` = chỉnh sửa bản có sẵn (kế thừa từ file trong plugin)."""
+    p = BUILTIN_STYLES / f"{name}.yaml" if builtin_only else style_path(name)
+    if not p or not p.exists():
         raise SystemExit(f"Không thấy phong cách '{name}'. Xem danh sách: python overview.py")
     st = load_yaml(p)
     base = st.get("extends")
     if base and _depth < 5:
-        st = deep_merge(load_style(base, _depth + 1), {k: v for k, v in st.items() if k != "extends"})
+        self_ref = base == name and p.parent.parent == CUSTOM_STYLES
+        st = deep_merge(load_style(base, _depth + 1, builtin_only=self_ref), {k: v for k, v in st.items() if k != "extends"})
     st["_path"] = str(p)
     return st
 
 
 def all_styles() -> list[dict]:
     out = []
+    custom = {p.parent.name: p for p in sorted(CUSTOM_STYLES.glob("*/style.yaml"))} if CUSTOM_STYLES.exists() else {}
     for p in sorted(BUILTIN_STYLES.glob("*.yaml")):
         y = load_yaml(p)
-        out.append({"ten": p.stem, "loai": "có sẵn", "mo_ta": y.get("mo_ta", "")})
-    if CUSTOM_STYLES.exists():
-        for p in sorted(CUSTOM_STYLES.glob("*/style.yaml")):
-            y = load_yaml(p)
-            out.append({"ten": p.parent.name, "loai": "tự tạo", "mo_ta": y.get("mo_ta", ""), "nguon": y.get("nguon")})
+        if p.stem in custom:   # bản có sẵn đã được chỉnh trên máy này
+            c = load_yaml(custom.pop(p.stem))
+            out.append({"ten": p.stem, "loai": "có sẵn, đã chỉnh", "mo_ta": c.get("mo_ta") or y.get("mo_ta", "")})
+        else:
+            out.append({"ten": p.stem, "loai": "có sẵn", "mo_ta": y.get("mo_ta", "")})
+    for name, p in custom.items():
+        y = load_yaml(p)
+        out.append({"ten": name, "loai": "tự tạo", "mo_ta": y.get("mo_ta", ""), "nguon": y.get("nguon")})
     return out
 
 

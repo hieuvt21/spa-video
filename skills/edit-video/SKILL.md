@@ -14,7 +14,7 @@ Luôn trả lời bằng **tiếng Việt**, ngắn gọn, dễ hiểu với ng�
 - Nếu thư mục hiện tại không phải dự án video, hoặc hook báo máy còn thiếu công cụ → nói người dùng chạy `/cai-dat-video` rồi dừng.
 - Chạy `python "<P>/scripts/overview.py"` để biết: nhóm footage, nhạc, phong cách (có sẵn + tự tạo), brand.
 - `video-goc` trống → hướng dẫn bỏ footage vào (có thể chia thư mục con cho từng video) rồi dừng.
-- Brand chưa điền → nhắc **một lần** (không chặn): sửa `brand/brand.yaml`, thêm `brand/logo.png`.
+- Brand chưa điền → nhắc **một lần** (không chặn): gõ `/brand-video` để điền tên, hotline, logo, màu.
 
 **Đối số** (bỏ qua câu hỏi tương ứng nếu đã có): `tu-dong` / `thu-cong`; nền tảng `tiktok`, `facebook`, `ca-hai`, `vuong`, `ngang`;
 tên phong cách; `sua <ten>` = sửa video đã dựng (xem mục 6).
@@ -32,8 +32,17 @@ Tên video (`<ten>`): slug không dấu từ tên nhóm footage (vd `peel-da-tha
 ```
 python "<P>/scripts/analyze.py" <thư-mục-nhóm>
 python "<P>/scripts/transcribe.py" <thư-mục-nhóm>      # tổng > 2 phút: chạy nền, làm việc khác trong lúc chờ
+python "<P>/scripts/highlights.py" <thư-mục-nhóm>      # SAU transcribe: chấm điểm từng giây, tìm đoạn nổi bật
 ```
-- **Xem mọi ảnh lưới** in ra (Read). Ô ghi `mm:ss`, `S` = độ sáng, `N` = độ nét. Ghi chú: cảnh đẹp, cảnh lỗi (mờ N thấp, tối S<50, rung, bừa bộn), cảnh lộ mặt khách.
+- **Chọn cảnh bắt đầu từ danh sách ĐOẠN NỔI BẬT** (in ra + ảnh `.work/highlights.jpg` – xem bằng Read; chi tiết
+  `.work/highlights.json`). Mỗi đoạn có `in`/`out` đã bám mép từ, điểm 0–100, nhãn (nét, ổn định, có thao tác, có mặt,
+  có lời, lia máy, tĩnh) và lời nói trong đoạn → dùng làm `clips[].in/out` (được phép rút ngắn/nới nhẹ).
+  - Hook 3s đầu: ưu tiên đoạn điểm cao có "có thao tác"/"có mặt", hoặc câu nói mạnh nhất.
+  - Câu nói quan trọng nằm trong đoạn điểm thấp (vd hơi rung) vẫn có thể dùng – nêu lý do trong tóm tắt.
+  - **NÊN TRÁNH** (mờ, rung, tối, cháy sáng): không dùng, trừ khi không còn cảnh thay thế (khi đó nói rõ trong tóm tắt).
+  - Footage không lời (B-roll): chọn gần như hoàn toàn theo điểm + ảnh lưới; cắt đoạn 1.5–3s theo nhịp nhạc.
+  - Trong bảng cảnh của bản tóm tắt, ghi điểm đoạn đã chọn (vd "84đ") để người dùng thấy lý do.
+- **Xem mọi ảnh lưới** in ra (Read) để hiểu nội dung (điểm số không biết cảnh nào "đẹp" về thẩm mỹ hay đúng chủ đề). Ô ghi `mm:ss`, `S` = độ sáng, `N` = độ nét. Ghi chú: cảnh đẹp, cảnh lỗi (mờ N thấp, tối S<50, rung, bừa bộn), cảnh lộ mặt khách.
 - Đọc `transcript.txt` (đường dẫn trong `work_dir` của `.work/analysis.json`). Sửa lỗi chính tả trong `transcript.json` (trường `w`) trước khi render.
 - **Tiếng ồn**: analyze in `ồn nền … dB → nên lọc ồn mức '<muc>'` (máy xông, quạt, điều hoà). Clip có gợi ý → đặt
   `"denoise": "<muc>"` cho clip đó (nhiều clip cùng ồn → đặt ở mục chung) và nêu trong bản tóm tắt ("Lọc ồn: vừa – có tiếng máy xông").
@@ -102,7 +111,7 @@ python "<P>/scripts/qa.py"                                         # kiểm tra 
 sửa, hiện phần thay đổi, render lại đúng nền tảng cần, QA, cập nhật bàn giao.
 
 ## Quy tắc
-- **Không bao giờ** sửa/xoá file trong `video-goc`, `video-mau`, `nhac-nen`, `brand`.
+- **Không bao giờ** sửa/xoá file trong `video-goc`, `video-mau`, `nhac-nen`, `brand` (brand chỉ sửa qua `/brand-video`; phong cách qua `/phong-cach-video sua`).
 - Rà nội dung theo `<P>/reference/quang-cao-my-pham.md`; cảnh báo ở bản tóm tắt, không tự ý giữ câu rủi ro.
 - Khách lộ mặt: hỏi đã có đồng ý chưa (một lần, trong bản tóm tắt).
 - Thời gian clip (`in`/`out`) theo file gốc; thời gian `graphics`/`texts` theo video thành phẩm (dựa vào `--plan`).

@@ -26,6 +26,6 @@ if ($proj) { Write-Output "[spa-video] Thư mục dự án video: $proj" }
 if ($miss.Count) {
     Write-Output "[spa-video] Máy này còn thiếu: $($miss -join ', '). Hãy nhắc người dùng gõ /cai-dat-video trước khi dựng video."
 } elseif ($proj) {
-    Write-Output "[spa-video] Môi trường đã sẵn sàng. Lệnh: /edit-video, /phong-cach-video, /cai-dat-video."
+    Write-Output "[spa-video] Môi trường đã sẵn sàng. Lệnh: /edit-video, /phong-cach-video, /brand-video, /huong-dan-video, /cai-dat-video."
 }
 exit 0

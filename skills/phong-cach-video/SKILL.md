@@ -1,7 +1,7 @@
 ---
 name: phong-cach-video
-description: Tạo phong cách edit video riêng bằng cách phân tích video mẫu (file trong video-mau hoặc link TikTok/YouTube/Facebook); kết quả phân tích được lưu để không phải phân tích lại. Cũng dùng để xem danh sách, xem chi tiết, chạy thử hoặc xoá phong cách tự tạo. Dùng khi người dùng gõ /phong-cach-video hoặc muốn "làm video giống video này".
-argument-hint: "[link | ten-file | danh-sach | xem <ten> | thu <ten> | xoa <ten>]"
+description: Tạo phong cách edit video riêng bằng cách phân tích video mẫu (file trong video-mau hoặc link TikTok/YouTube/Facebook); kết quả phân tích được lưu để không phải phân tích lại. Cũng dùng để xem danh sách, xem chi tiết, sửa (nhịp, màu, chữ, phụ đề, nhạc – kể cả phong cách có sẵn), chạy thử hoặc xoá phong cách. Dùng khi người dùng gõ /phong-cach-video hoặc muốn "làm video giống video này", "sửa phong cách".
+argument-hint: "[link | ten-file | danh-sach | xem <ten> | sua <ten> [mô tả] | thu <ten> | xoa <ten>]"
 ---
 
 # /phong-cach-video – tạo phong cách từ video mẫu
@@ -13,6 +13,7 @@ Trả lời bằng tiếng Việt. `P` = thư mục plugin (hai cấp trên thư
 - `danh-sach` → `style_lab.py list`, trình bày gọn (video mẫu, trạng thái, phong cách đã tạo), dừng.
 - `xem <ten>` → đọc `phong-cach/<ten>/phan-tich.md` + `style.yaml`, tóm tắt, dừng.
 - `thu <ten>` → `style_lab.py demo <ten>`, xem ảnh lưới QA, đưa đường dẫn bản nháp, dừng.
+- `sua <ten> [mô tả]` → sửa một phong cách (mục "Sửa phong cách" bên dưới).
 - `xoa <ten>` → xác nhận bằng AskUserQuestion (nêu rõ: xoá vĩnh viễn thư mục `phong-cach/<ten>`, không khôi phục được)
   rồi mới xoá. Không xoá dữ liệu phân tích trong `phong-cach/_phan-tich/` (để dùng lại).
 - Không có đối số / link / tên file → quy trình tạo mới dưới đây.
@@ -45,6 +46,25 @@ Trả lời bằng tiếng Việt. `P` = thư mục plugin (hai cấp trên thư
 7. **Chạy thử**: `style_lab.py demo <ten>` → xem ảnh lưới QA, chỉnh nếu chữ/màu lệch so với mẫu (tối đa 2 vòng).
 8. **Báo** người dùng: tên phong cách, 3–5 đặc điểm chính, đường dẫn bản nháp demo, cách dùng: `/edit-video thu-cong` rồi chọn
    phong cách, hoặc `/edit-video tu-dong <ten>`.
+
+## Sửa phong cách: `sua <ten> [mô tả]`
+1. Xác định file: phong cách tự tạo → `phong-cach/<ten>/style.yaml`. Phong cách **có sẵn** (trong `<P>/styles/`) thì KHÔNG sửa
+   file của plugin (bị ghi đè khi cập nhật) → tạo bản riêng `phong-cach/<ten>/style.yaml` chỉ gồm
+   `extends: <ten>` + các mục thay đổi. Phong cách tự tạo cùng tên được ưu tiên hơn bản có sẵn, nên `/edit-video` tự dùng bản đã sửa.
+   Hỏi trước: giữ tên cũ (ghi đè bản có sẵn trên máy này) hay đặt tên mới (vd `sang-trong-cua-toi`).
+2. Chưa có mô tả → AskUserQuestion "Muốn chỉnh gì?" (multiSelect): `Nhịp cắt (nhanh/chậm hơn)` · `Màu (ấm/lạnh, tươi/nhạt)` ·
+   `Chữ & phụ đề (font, cỡ, karaoke/cả câu, viết hoa)` · `Chuyển cảnh, zoom, nhạc` – chi tiết người dùng gõ ở "Other" hoặc trả lời tiếp.
+3. Đổi lời nói thành giá trị (đọc file style và phong cách gốc để biết giá trị hiện tại; giữ trong khoảng hợp lý):
+   - nhanh hơn → giảm `nhip.do_dai_canh` (~30%), `transition.duration`; chậm hơn → ngược lại.
+   - ấm hơn → `grade.warmth` +0.02–0.03; tươi hơn → `grade.saturation` +0.05–0.1; sáng hơn → `grade.brightness` +0.02.
+   - phụ đề: `captions.mode` (line|karaoke), `size`, `font`, `uppercase`, `box`, `color`; chữ tiêu đề: `texts.*`, `graphics.font_title`.
+   - chuyển cảnh: `transition.type` (fade, dissolve, fadeblack, smoothleft, slideleft, wipeleft, circleopen, zoomin, none).
+   - nhạc: `music.mood` (tiền tố tên file trong `nhac-nen`), `music.volume` (0.15–0.35).
+   - cấu trúc/cách dựng: sửa `nhip.huong_dan`, `nhip.khoi_do_hoa`.
+4. Ghi file (giữ chú thích, chỉ đổi các mục cần), hiện bảng "trước → sau", rồi hỏi `Chạy thử (Recommended)` · `Xong`;
+   chạy thử = `style_lab.py demo <ten>` và xem ảnh lưới QA.
+5. Hoàn tác: phong cách tự tạo → trước khi sửa, chép `style.yaml` thành `style.yaml.bak` (ghi đè bản .bak cũ); người dùng muốn
+   quay lại → chép ngược.
 
 ## Quy tắc
 - Chỉ học phong cách (nhịp, bố cục, màu, kiểu chữ). Không chép kịch bản, câu chữ đặc trưng, logo, hình ảnh hay nhạc của video mẫu.

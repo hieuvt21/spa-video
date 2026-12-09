@@ -21,8 +21,13 @@ Cập nhật plugin: `/plugin` → Marketplaces → cập nhật (hoặc bật t
 | Lệnh | Việc |
 |---|---|
 | `/edit-video` | Dựng video: chọn **Tự động** (AI chọn hết, bạn duyệt bản tóm tắt rồi render) hoặc **Thủ công** (chọn phong cách, thời lượng, nhạc, phụ đề, duyệt hook / bảng cảnh / bản nháp). Chọn nền tảng xuất trước. `/edit-video sua <ten>` để sửa video đã dựng. |
-| `/phong-cach-video` | Tạo phong cách riêng từ video mẫu (file trong `video-mau` hoặc link). Kết quả phân tích được nhớ, không phân tích lại. `danh-sach`, `xem`, `thu`, `xoa`. |
+| `/phong-cach-video` | Tạo phong cách riêng từ video mẫu (file trong `video-mau` hoặc link). Kết quả phân tích được nhớ, không phân tích lại. `danh-sach`, `xem`, `sua` (kể cả phong cách có sẵn), `thu`, `xoa`. |
+| `/brand-video` | Xem / sửa thương hiệu: tên, hotline, địa chỉ, màu, font, logo (xoá nền, lấy màu từ logo), từ điển thuật ngữ, khôi phục bản cũ. |
+| `/huong-dan-video` | Bảng lệnh, quy trình, mẹo quay, xử lý lỗi + trạng thái dự án. |
 | `/cai-dat-video` | Cài / kiểm tra công cụ trên máy này. |
+
+Khi dựng, plugin **chấm điểm từng giây** footage (độ nét, rung, sáng, có thao tác, có mặt, có lời) để tìm đoạn nổi bật
+và loại đoạn mờ/rung/tối trước khi AI chọn cảnh.
 
 ## Thư mục dự án (mỗi máy tự quản lý)
 ```
