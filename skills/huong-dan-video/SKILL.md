@@ -23,7 +23,7 @@ Trả lời bằng tiếng Việt, trình bày gọn bằng bảng/markdown. `P`
 | `/edit-video` | Dựng video mới. Hỏi: Tự động / Thủ công, nền tảng (TikTok 9:16, Facebook 4:5…), nhóm footage |
 | `/edit-video tu-dong tiktok` | Dựng tự động cho TikTok, bỏ qua menu (đối số: `tu-dong`/`thu-cong`, `tiktok`/`facebook`/`ca-hai`/`vuong`/`ngang`, tên phong cách) |
 | `/edit-video sua <ten>` | Sửa video đã dựng: đổi cảnh, chữ, nhạc, phong cách… rồi xuất lại |
-| `/edit-video` (thư mục chỉ có ảnh) | Dựng video từ ảnh: chuyển động zoom/trượt, chữ, nhạc, giọng đọc AI tiếng Việt hoặc file tự thu âm |
+| `/edit-video` (thư mục chỉ có ảnh) | Dựng video từ ảnh: chuyển động zoom/trượt, chữ, nhạc, lời từ file tự thu âm (nếu có) |
 | `/phong-cach-video` | Tạo phong cách mới từ video mẫu (file trong `video-mau` hoặc dán link) |
 | `/phong-cach-video danh-sach` | Xem các phong cách và video mẫu đã phân tích |
 | `/phong-cach-video xem <ten>` | Xem chi tiết một phong cách |
@@ -57,12 +57,11 @@ Ngoài lệnh, có thể nói tự nhiên: "dựng video peel da cho TikTok 30 g
 - `tu-anh` → dựng video khi không có video gốc, chỉ có ảnh:
   1. Bỏ ảnh (jpg, png, heic của iPhone, webp) vào một thư mục con của `video-goc`, vd `video-goc/khuyen-mai-t12/`. Video 15–30s
      cần ~8–15 ảnh, rộng ≥ 1080px, nét, đủ sáng. Có file thu âm giọng (.m4a/.mp3) thì để chung thư mục.
-  2. `/edit-video` → chọn thư mục đó → câu hỏi **Âm thanh**: giọng đọc AI + nhạc (AI viết kịch bản để bạn duyệt, giọng nữ/nam),
-     chỉ nhạc + chữ, hoặc dùng file tự thu âm.
+  2. `/edit-video` → chọn thư mục đó. Có file thu âm → hỏi dùng làm lời hay chỉ nhạc + chữ; không có → nhạc + chữ.
   3. Mỗi ảnh được "làm động": phóng to/thu nhỏ chậm về mặt hoặc sản phẩm, trượt ngang/dọc; ảnh ngang trong khung dọc được giữ
      trọn trên nền mờ; ảnh sản phẩm nền trắng đặt trên nền màu; cặp ảnh trước/sau chia đôi khung hoặc vuốt chuyển.
-  4. Phụ đề khớp giọng đọc, nhạc tự nhỏ lại khi có giọng; đồ hoạ giá, % giảm, CTA, logo, màn kết như video thường.
-  Giọng đọc AI cần Internet (dịch vụ đọc của Microsoft, miễn phí). Có thể trộn ảnh với vài đoạn video ngắn.
+  4. Có lời: phụ đề khớp lời, nhạc tự nhỏ lại khi nói. Đồ hoạ giá, % giảm, CTA, logo, màn kết như video thường.
+  Muốn có lời: tự thu âm bằng điện thoại (nói chậm, rõ, chỗ yên tĩnh). Có thể trộn ảnh với vài đoạn video ngắn.
 - `phong-cach` → 7 phong cách có sẵn (`sang-trong`, `trend-tiktok`, `truoc-sau`, `quy-trinh`, `review-san-pham`,
   `khuyen-mai`, `cam-nhan-khach` – lấy mô tả từ overview) + cách tạo/sửa/thử/xoá; `/xu-huong-video` thêm phong cách từ trend đang hot. Phong cách tự tạo và bản đã chỉnh
   nằm trong `phong-cach/` của dự án; kết quả phân tích video mẫu lưu trong `video-mau/da-phan-tich.json` (không phân tích lại).

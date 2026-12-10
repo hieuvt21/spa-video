@@ -377,7 +377,7 @@ def build_ass(edit: dict, st: dict, br: dict, timeline: list[dict], W: int, H: i
                 w["s"] = seg["start"] + (max(w["s"], t_in) - t_in) / sp
                 w["e"] = min(seg["start"] + (min(w["e"], t_out) - t_in) / sp, seg_end)
             groups.append([w for w in ws if w["s"] < seg_end - 0.05])
-        for vo in voiceovers(edit):   # giọng đọc (AI hoặc tự thu) đặt trên dòng thời gian
+        for vo in voiceovers(edit):   # lời từ file tự thu âm đặt trên dòng thời gian
             if not vo.get("captions", True):
                 continue
             v_in, v_out, v_st = float(vo.get("in", 0)), float(vo.get("out", 1e9)), float(vo.get("start", 0))
@@ -547,9 +547,9 @@ def render_target(edit: dict, edit_path: Path, st: dict, br: dict, target: str, 
     for vo in voiceovers(edit):
         vf = resolve(vo["file"])
         if not vf.exists():
-            raise SystemExit(f"Không thấy file giọng đọc: {vo['file']}")
+            raise SystemExit(f"Không thấy file thu âm: {vo['file']}")
         v_end = float(vo.get("start", 0)) + min(float(vo.get("out", 1e9)), probe(vf)["duration"]) - float(vo.get("in", 0))
-        print(f"   Giọng đọc {vf.name}: {fmt_t(float(vo.get('start', 0)))} → {fmt_t(v_end)}"
+        print(f"   Lời (file thu âm) {vf.name}: {fmt_t(float(vo.get('start', 0)))} → {fmt_t(v_end)}"
               + (f"  CẢNH BÁO: dài hơn video {v_end - total:.1f}s, phần cuối sẽ bị cắt – tăng thời lượng ảnh/cảnh"
                  if v_end > total + 0.05 else ""))
     if plan:

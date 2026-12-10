@@ -81,18 +81,18 @@ Clip có `src` là ảnh dùng `duration` thay cho `in`/`out`/`speed` (ảnh kh�
 
 Ảnh và video có thể xen nhau trong cùng `clips`. Ảnh tự xoay theo EXIF; ảnh PNG trong suốt được đặt trên nền trắng.
 
-## voiceover – giọng đọc (AI hoặc tự thu)
+## voiceover – lời đọc từ file tự thu âm
 ```json
-"voiceover": {"file": ".work/projects/<ten>/giong-doc_nu_ab12cd34.mp3", "start": 0.2}
+"voiceover": {"file": "video-goc/khuyen-mai-t12/thu-am.m4a", "start": 0.2, "denoise": "nhe"}
 ```
 | Trường | Mặc định | Ý nghĩa |
 |---|---|---|
-| `file` | – | file giọng đọc: do `tts.py` tạo, hoặc file thu âm (đã chạy `transcribe.py`) |
+| `file` | – | file thu âm (.m4a/.mp3/.wav), đã chạy `transcribe.py` để có phụ đề |
 | `start` | 0 | giây bắt đầu đọc trên video thành phẩm |
 | `in`, `out` | 0, hết file | cắt bớt đầu/cuối file giọng |
 | `volume` | 1.0 | |
 | `denoise` | false | lọc ồn file thu âm: `nhe` / `vua` / `manh` |
-| `captions` | true | phụ đề theo giọng đọc (từ transcript.json của file) |
+| `captions` | true | phụ đề theo lời (từ transcript.json của file) |
 
 Có thể là **danh sách** nhiều đoạn giọng: `"voiceover": [{"file": ..., "start": 0}, {"file": ..., "start": 8}]`.
 Nhạc nền tự giảm khi có giọng (`music.duck`). Giọng dài hơn video → `render.py --plan` cảnh báo, phần thừa bị cắt.

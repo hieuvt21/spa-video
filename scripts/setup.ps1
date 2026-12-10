@@ -48,9 +48,9 @@ if ($py) { Write-Ok (& $py --version) } else { Write-Bad "Python chưa cài đư
 
 Write-Step "3/9 Thư viện Python"
 # opencv 5.x bỏ bộ nhận diện mặt Haar -> ghim 4.x
-& $py -m pip install --upgrade --quiet faster-whisper pyyaml pillow numpy "opencv-python-headless<5" yt-dlp edge-tts pillow-heif 2>&1 | Select-String -NotMatch 'notice|RemoteException' | ForEach-Object { Write-Host "   $_" }
-$chk = & $py -c "import faster_whisper, yaml, PIL, numpy, cv2, yt_dlp, edge_tts, pillow_heif; cv2.CascadeClassifier; print('ok')" 2>&1
-if ($chk -match 'ok') { Write-Ok "faster-whisper, pyyaml, pillow, numpy, opencv, yt-dlp, edge-tts (giọng đọc AI), pillow-heif (ảnh iPhone)" } else { Write-Bad "Thư viện Python lỗi: $chk" }
+& $py -m pip install --upgrade --quiet faster-whisper pyyaml pillow numpy "opencv-python-headless<5" yt-dlp pillow-heif 2>&1 | Select-String -NotMatch 'notice|RemoteException' | ForEach-Object { Write-Host "   $_" }
+$chk = & $py -c "import faster_whisper, yaml, PIL, numpy, cv2, yt_dlp, pillow_heif; cv2.CascadeClassifier; print('ok')" 2>&1
+if ($chk -match 'ok') { Write-Ok "faster-whisper, pyyaml, pillow, numpy, opencv, yt-dlp, pillow-heif (ảnh iPhone)" } else { Write-Bad "Thư viện Python lỗi: $chk" }
 
 Write-Step "4/9 Node.js 22.19+"
 $nodeOk = $false

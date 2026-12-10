@@ -4,7 +4,7 @@ Dùng:
   python transcribe.py                       # mọi video trong video-goc (bỏ qua file đã có cache)
   python transcribe.py video-goc/a.mp4 --model large-v3-turbo
   python transcribe.py --force               # phiên âm lại
-  python transcribe.py video-goc/thu-am.m4a  # file thu âm giọng đọc (dùng làm "voiceover" khi dựng từ ảnh)
+  python transcribe.py video-goc/thu-am.m4a  # file tự thu âm (dùng làm "voiceover" khi dựng từ ảnh)
 Kết quả: .work/clips/<ten>/transcript.json (đoạn + từ) và transcript.txt (dễ đọc).
 Từ điển thuật ngữ: brand/thuat-ngu.txt (mỗi dòng một từ: tên spa, dịch vụ, sản phẩm) giúp viết đúng chính tả.
 """

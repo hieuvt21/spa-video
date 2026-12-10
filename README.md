@@ -25,7 +25,7 @@ vào `lich_su` – máy đã cài với `rev` cũ sẽ được nhắc cài lạ
 ## Lệnh
 | Lệnh | Việc |
 |---|---|
-| `/edit-video` | Dựng video: chọn **Tự động** (chọn phong cách: AI phân tích footage rồi chọn/tạo phong cách hợp nhất, hoặc bạn tự chọn; bạn duyệt bản tóm tắt rồi render) hoặc **Thủ công** (chọn phong cách, thời lượng, nhạc, phụ đề, duyệt hook / bảng cảnh / bản nháp). Chọn nền tảng xuất trước. `/edit-video sua <ten>` để sửa video đã dựng. Không có video, chỉ có **ảnh** → vẫn dựng được (zoom/trượt ảnh, nền mờ, trước/sau, giọng đọc AI tiếng Việt hoặc file tự thu âm). |
+| `/edit-video` | Dựng video: chọn **Tự động** (chọn phong cách: AI phân tích footage rồi chọn/tạo phong cách hợp nhất, hoặc bạn tự chọn; bạn duyệt bản tóm tắt rồi render) hoặc **Thủ công** (chọn phong cách, thời lượng, nhạc, phụ đề, duyệt hook / bảng cảnh / bản nháp). Chọn nền tảng xuất trước. `/edit-video sua <ten>` để sửa video đã dựng. Không có video, chỉ có **ảnh** → vẫn dựng được (zoom/trượt ảnh, nền mờ, trước/sau, lời từ file tự thu âm nếu có). |
 | `/phong-cach-video` | Tạo phong cách riêng từ video mẫu (file trong `video-mau` hoặc link). Kết quả phân tích được nhớ, không phân tích lại. `danh-sach`, `xem`, `sua` (kể cả phong cách có sẵn), `thu`, `xoa`. |
 | `/xu-huong-video` | Tìm các kiểu edit video đang hot (TikTok, Reels, Facebook), tổng hợp, hỏi chọn rồi thêm thành phong cách mới. |
 | `/brand-video` | Xem / sửa thương hiệu: tên, hotline, địa chỉ, màu, font, logo (xoá nền, lấy màu từ logo), từ điển thuật ngữ, khôi phục bản cũ. |
@@ -55,14 +55,13 @@ video-claude/
 .claude-plugin/   plugin.json, marketplace.json
 skills/           edit-video, phong-cach-video, cai-dat-video
 hooks/            kiểm tra máy khi mở phiên (không tự cài gì)
-scripts/          analyze, transcribe, highlights, denoise, tts, render, graphics, qa, style_lab, brand, beats, thumbnail, overview, setup.ps1 ...
+scripts/          analyze, transcribe, highlights, denoise, render, graphics, qa, style_lab, brand, beats, thumbnail, overview, setup.ps1 ...
 styles/           phong cách có sẵn (YAML)
 hyperframes/blocks/  khối đồ hoạ: title, tag, price, lower-third, step, before-after, cta, end-card
 reference/        edit-json.md, quang-cao-my-pham.md
 ```
 
 ## Công nghệ
-ffmpeg · faster-whisper (phiên âm tại máy) · edge-tts (giọng đọc AI tiếng Việt) · pillow-heif (ảnh iPhone) · HyperFrames 0.10.28 (HTML → video, telemetry tắt) · OpenCV 4.x · yt-dlp ·
+ffmpeg · faster-whisper (phiên âm tại máy) · pillow-heif (ảnh iPhone) · HyperFrames 0.10.28 (HTML → video, telemetry tắt) · OpenCV 4.x · yt-dlp ·
 DeepFilterNet 0.5.6 (lọc tiếng máy xông, quạt, điều hoà – tuỳ chọn, mặc định có; tải từ GitHub chính thức, kiểm tra SHA256).
-Không gửi footage lên dịch vụ nào; mọi xử lý chạy trên máy (trừ tải video mẫu từ link, tải thư viện khi cài, và kịch bản giọng đọc AI
-được gửi đến dịch vụ đọc của Microsoft khi chọn "giọng đọc AI").
+Không gửi footage lên dịch vụ nào; mọi xử lý chạy trên máy (trừ tải video mẫu từ link và tải thư viện khi cài).

@@ -30,6 +30,6 @@ giữ cấu trúc `<template>/<style>/<script>`.
 
 **Plugin làm được:** cắt ghép theo nhịp/phách, zoom chậm/punch, chuyển cảnh xfade, chia đôi màn hình, chỉnh màu, vignette, LUT,
 phụ đề karaoke/cả câu, chữ & đồ hoạ động HTML (HyperFrames), logo, màn kết, nhạc + giảm nhạc khi nói, lọc ồn, tốc độ nhanh/chậm,
-dựng từ ảnh tĩnh (zoom/trượt kiểu Ken Burns, nền mờ, trước/sau) + giọng đọc AI tiếng Việt.
+dựng từ ảnh tĩnh (zoom/trượt kiểu Ken Burns, nền mờ, trước/sau) + lời từ file tự thu âm.
 **Chưa làm được** (ghi rõ "chỉ tái hiện gần đúng" nếu xu hướng cần): tách nền/green screen, che mặt tự động, hiệu ứng AI
 (đổi mặt, làm đẹp da AI), theo dõi chuyển động (chữ bám vật), speed-ramp mượt theo đường cong, chuyển cảnh 3D phức tạp.

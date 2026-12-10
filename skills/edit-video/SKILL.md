@@ -25,9 +25,10 @@ Hỏi trong **một** lần gọi (bỏ câu đã có đối số / câu thừa)
 2. **Nền tảng** (header "Xuất cho", multiSelect): `TikTok / Reels / Shorts – dọc 9:16 (Recommended)` · `Facebook bảng tin – 4:5` · `Vuông 1:1` · `Ngang 16:9 (YouTube)`.
    Chỉ render đúng các nền tảng được chọn. Map: tiktok, facebook-feed, vuong, ngang.
 3. **Footage** (chỉ khi có >1 nhóm): tối đa 4 nhóm, ưu tiên nhóm **chưa xuất**; mô tả = số video/ảnh + tổng giây. Nhóm khác: gõ ở "Other".
-4. **Âm thanh** (CHỈ khi nhóm footage là ảnh – `loai` = `anh` trong overview, hoặc ảnh + video không lời; header "Âm thanh"):
-   `Giọng đọc AI + nhạc (Recommended)` – AI viết kịch bản, đọc bằng giọng tiếng Việt, phụ đề khớp giọng ·
-   `Chỉ nhạc + chữ` · `Tôi có file thu âm` (file .mp3/.m4a/.wav để trong cùng thư mục ảnh). Xem mục 2b.
+4. **Âm thanh** (CHỈ khi nhóm footage là ảnh – `loai` = `anh` trong overview – VÀ nhóm có file thu âm, `so_thu_am` > 0; header "Âm thanh"):
+   `Dùng file thu âm làm lời (Recommended)` – phụ đề theo lời · `Chỉ nhạc + chữ`. Nhóm ảnh không có file thu âm → mặc định
+   nhạc + chữ, không hỏi (nhắc một câu: muốn có lời thì thu âm bằng điện thoại, để file vào thư mục ảnh). Xem mục 2b.
+   Plugin không dùng giọng đọc AI (giọng máy không tự nhiên) – không đề xuất.
 
 Tên video (`<ten>`): slug không dấu từ tên nhóm footage (vd `peel-da-thang-12`).
 
@@ -77,18 +78,12 @@ python "<P>/scripts/highlights.py" <thư-mục-nhóm>      # SAU transcribe: ch�
     `"transition": "wipeleft"` (vuốt chuyển) + nhãn TRƯỚC / SAU. Ảnh trước/sau phải cùng góc chụp – không cùng thì báo người dùng.
   - Chuyển cảnh giữa ảnh: `fade`/`smoothleft`/`wipeleft`/`zoomin` (xfade) hoặc `cut` theo phách nhạc (`beats.py`).
 - **Âm thanh** (theo câu hỏi 4 ở menu):
-  - *Giọng đọc AI*: viết kịch bản 1 câu / 1 ý, câu ngắn (≤ 15 chữ), văn nói, có hook ở câu đầu và CTA ở câu cuối; theo quy tắc
-    quảng cáo (không "trị dứt điểm", "100%"…). Đưa kịch bản vào bản tóm tắt để duyệt. Tạo giọng:
-    `python "<P>/scripts/tts.py" --ten <ten> --giong nu|nam --toc +8% --file .work/projects/<ten>/kich-ban.txt`
-    (viết kịch bản vào file đó trước; mỗi dòng một câu). Lệnh in **mốc từng câu** → chia `duration` ảnh để mỗi câu rơi vào ảnh
-    minh hoạ đúng ý; tổng thời lượng ảnh ≥ giọng đọc + 0.5s. Đặt `"voiceover": {"file": "<đường dẫn in ra>", "start": 0.2}`.
-    Phụ đề tạo tự động từ kịch bản (đúng chính tả). Cần Internet; kịch bản được gửi đến dịch vụ đọc của Microsoft.
-    Lỗi kết nối → thử lại, đổi giọng, hoặc chuyển sang "Chỉ nhạc + chữ".
-  - *Tự thu âm*: `transcribe.py <file-thu-âm>` (có lọc ồn như video) → sửa chính tả transcript → `"voiceover": {"file": ..., "start": 0}`
-    (thêm `"denoise": "vua"` nếu ồn; `in`/`out` để cắt bớt đầu/cuối).
+  - *File thu âm*: chạy `transcribe.py <file-thu-âm>` (có lọc ồn như video) → đọc transcript, sửa chính tả
+    → `"voiceover": {"file": ..., "start": 0.2}` (thêm `"denoise": "vua"` nếu ồn; `in`/`out` để bỏ khoảng lặng/câu vấp đầu-cuối).
+    Chia `duration` ảnh theo mốc từng câu trong transcript để mỗi câu rơi vào ảnh minh hoạ đúng ý; tổng thời lượng ảnh ≥ lời + 0.5s.
   - *Chỉ nhạc + chữ*: không có phụ đề lời nói → ý chính truyền bằng đồ hoạ (`title`, `tag`, `step`, `price`, `cta`) – mỗi ảnh 1 dòng chữ ngắn,
     không quá 3–4 khối chữ trong 15s.
-  - Luôn có nhạc nền (nhạc tự giảm khi có giọng đọc).
+  - Luôn có nhạc nền (nhạc tự giảm khi có lời).
 - Ảnh xen video: dùng chung `clips`; cảnh video vẫn chọn theo highlights như mục 2.
 
 ## 3A. Chế độ TỰ ĐỘNG
@@ -134,9 +129,6 @@ python "<P>/scripts/highlights.py" <thư-mục-nhóm>      # SAU transcribe: ch�
    - **Nhạc**: `AI chọn theo phong cách (Recommended)` · `Không dùng nhạc` · tối đa 2 file cụ thể trong `nhac-nen`.
      (Nếu `nhac-nen` trống: `Không dùng nhạc` · `Tôi sẽ thêm nhạc sau`.)
    - **Phụ đề**: `Theo phong cách (Recommended)` · `Karaoke từng từ` · `Cả câu` · `Không phụ đề`.
-   - Dựng từ ảnh + giọng đọc AI: thay câu **Phụ đề** bằng **Giọng đọc**: `Giọng nữ, tốc độ vừa (Recommended)` · `Giọng nữ, nhanh (+15%)` ·
-     `Giọng nam, tốc độ vừa` · `Giọng nam, nhanh (+15%)`. Sau phân tích, thêm **điểm duyệt kịch bản** (hiện kịch bản từng câu +
-     ảnh minh hoạ cho mỗi câu; `Đồng ý (Recommended)` · sửa ở "Other") trước điểm duyệt 1.
 2. Phân tích (mục 2, và 2b nếu có ảnh).
 3. **Điểm duyệt 1 – Hook**: AskUserQuestion với 3 phương án mở đầu (label ngắn; mô tả = chữ trên màn hình + cảnh dùng).
 4. **Điểm duyệt 2 – Bảng cảnh**: hiện bảng như mẫu ở 3A, hỏi `Đồng ý (Recommended)` · `Xem bản nháp` · (sửa: "Other").

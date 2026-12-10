@@ -4,6 +4,6 @@
   "lich_su": {
     "1": "Bản đầu: ffmpeg, Python + thư viện, Node.js, HyperFrames",
     "2": "Thêm lọc ồn DeepFilterNet; chuyển OpenCV về bản 4.x (giữ nhận diện khuôn mặt)",
-    "3": "Thêm dựng video từ ảnh: giọng đọc AI tiếng Việt (edge-tts) và đọc ảnh HEIC của iPhone (pillow-heif)"
+    "3": "Thêm dựng video từ ảnh: đọc ảnh HEIC của iPhone (pillow-heif)"
   }
 }
