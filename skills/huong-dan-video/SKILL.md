@@ -29,6 +29,7 @@ Trả lời bằng tiếng Việt, trình bày gọn bằng bảng/markdown. `P`
 | `/phong-cach-video sua <ten> [mô tả]` | Sửa phong cách (kể cả phong cách có sẵn), vd `sua sang-trong cắt nhanh hơn, màu ấm hơn` |
 | `/phong-cach-video thu <ten>` | Dựng bản nháp ~10s để xem thử phong cách |
 | `/phong-cach-video xoa <ten>` | Xoá phong cách tự tạo (có hỏi xác nhận) |
+| `/xu-huong-video` | Tìm các kiểu edit đang hot trên mạng, tổng hợp, hỏi chọn rồi thêm thành phong cách mới |
 | `/brand-video` | Menu sửa thương hiệu: thông tin, logo, màu & font, xem thử |
 | `/brand-video xem` | Xem brand hiện tại |
 | `/brand-video <mô tả>` | Sửa nhanh, vd `/brand-video đổi hotline thành 0912 345 678` |
@@ -47,12 +48,13 @@ Ngoài lệnh, có thể nói tự nhiên: "dựng video peel da cho TikTok 30 g
   1. Chọn chế độ + nền tảng + nhóm footage.
   2. Plugin phân tích: ảnh lưới khung hình, phiên âm lời nói, **chấm điểm từng giây** (nét, rung, sáng, thao tác, mặt, lời) →
      danh sách **đoạn nổi bật** và đoạn nên tránh; đo tiếng ồn → gợi ý lọc ồn.
-  3. Tự động: AI chọn phong cách, hook, cảnh, nhạc, đồ hoạ → **bản tóm tắt để duyệt** → render.
+  3. Tự động: hỏi cách chọn phong cách (AI phân tích footage rồi chọn – có thể tạo phong cách riêng – hoặc bạn tự chọn),
+     AI chọn hook, cảnh, nhạc, đồ hoạ → **bản tóm tắt để duyệt** → render.
      Thủ công: bạn chọn phong cách, thời lượng, nhạc, phụ đề; duyệt hook → bảng cảnh → bản nháp.
   4. Render (~1–2 phút/nền tảng), kiểm tra chất lượng, giao file trong `video-sua/<ten>/`
      (video từng nền tảng, `.srt`, ảnh bìa, `dang-bai.txt` caption + hashtag, `ban-dung.json`).
 - `phong-cach` → 7 phong cách có sẵn (`sang-trong`, `trend-tiktok`, `truoc-sau`, `quy-trinh`, `review-san-pham`,
-  `khuyen-mai`, `cam-nhan-khach` – lấy mô tả từ overview) + cách tạo/sửa/thử/xoá. Phong cách tự tạo và bản đã chỉnh
+  `khuyen-mai`, `cam-nhan-khach` – lấy mô tả từ overview) + cách tạo/sửa/thử/xoá; `/xu-huong-video` thêm phong cách từ trend đang hot. Phong cách tự tạo và bản đã chỉnh
   nằm trong `phong-cach/` của dự án; kết quả phân tích video mẫu lưu trong `video-mau/da-phan-tich.json` (không phân tích lại).
 - `brand` → brand gồm: tên spa, hotline, địa chỉ, slogan, màu nhấn/nền/chữ, font tiêu đề/chữ, logo (vị trí, cỡ, độ đậm),
   từ điển thuật ngữ. Áp tự động vào logo trên video, đồ hoạ, phụ đề, màn kết, ảnh bìa. Sửa bằng `/brand-video`

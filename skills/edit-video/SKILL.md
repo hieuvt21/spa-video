@@ -28,6 +28,14 @@ Hỏi trong **một** lần gọi (bỏ câu đã có đối số / câu thừa)
 
 Tên video (`<ten>`): slug không dấu từ tên nhóm footage (vd `peel-da-thang-12`).
 
+### 1b. Chọn cách chọn phong cách (chỉ chế độ TỰ ĐỘNG; bỏ qua nếu đối số đã có tên phong cách)
+Ngay sau menu 1, một AskUserQuestion (header "Phong cách"):
+- `AI phân tích footage rồi chọn (Recommended)` – xem footage trước, rồi chọn phong cách hợp nhất trong tất cả phong cách
+  (có sẵn, tự tạo, từ xu hướng); nếu không có cái nào thật sự hợp thì tạo phong cách riêng cho video này.
+- `Tôi chọn trong danh sách` – hỏi tiếp ngay (trước khi phân tích) một AskUserQuestion: 4 phong cách (ưu tiên phong cách
+  tự tạo / xu hướng mới nhất, rồi `sang-trong`, `trend-tiktok`, `truoc-sau`; description = `mo_ta`), trong câu hỏi liệt kê
+  **tên mọi phong cách còn lại** để gõ ở "Other". Phong cách đã chọn được giữ cố định ở 3A.
+
 ## 2. Phân tích footage (cả hai chế độ)
 ```
 python "<P>/scripts/analyze.py" <thư-mục-nhóm>
@@ -52,15 +60,29 @@ python "<P>/scripts/highlights.py" <thư-mục-nhóm>      # SAU transcribe: ch�
 - Nhạc đã chọn + phong cách nhịp nhanh → `python "<P>/scripts/beats.py" <file-nhạc>` và đặt điểm cắt gần phách.
 
 ## 3A. Chế độ TỰ ĐỘNG
-1. AI tự chọn (dựa trên nội dung footage + mục `hop_voi`, `nhip`, `huong_dan` của phong cách – đọc file style):
-   phong cách · thời lượng (TikTok 15–35s; Facebook 20–60s; nằm trong `nhip.tong_thoi_luong`) · hook 3 giây đầu ·
+0. **Phong cách**:
+   - Người dùng đã chọn ở 1b → dùng đúng phong cách đó.
+   - "AI phân tích footage rồi chọn" → sau mục 2, làm **phân tích phong cách**:
+     1. Nhận định footage: loại nội dung (không gian / liệu trình / trước–sau / review sản phẩm / khuyến mãi / cảm nhận khách /
+        quy trình), có lời hay chỉ hình, lượng đoạn nổi bật và độ dài trung bình (nhịp tự nhiên), có cảnh trước–sau cùng góc,
+        màu & ánh sáng footage (ấm/lạnh, sáng/tối – từ ảnh lưới), năng lượng (thao tác nhanh hay chậm, thư giãn).
+     2. Đọc mọi phong cách (`overview.py` + file style của từng cái, kể cả `phong-cach/*/style.yaml` có `nguon.loai: xu-huong`)
+        và chấm mức hợp 0–10 theo `hop_voi`, `nhip.do_dai_canh`/`tong_thoi_luong` so với footage, `huong_dan` có dựng được
+        với footage này không (vd `truoc-sau` cần cảnh trước & sau; `cam-nhan-khach` cần lời nói).
+     3. Điểm cao nhất ≥ 7 → dùng phong cách đó. Không có cái nào ≥ 7 → **tạo phong cách riêng** `phong-cach/<ten>-ai/style.yaml`
+        (`extends` phong cách điểm cao nhất, chỉnh `nhip`, `grade` cho hợp màu footage, `captions`, `huong_dan`; theo
+        `<P>/reference/style-yaml.md`; `mo_ta` nêu "tạo tự động cho video <ten>").
+     4. Trong bản tóm tắt ghi: phong cách đã chọn + điểm + lý do, 2 phong cách xếp sau (điểm) và vì sao không chọn;
+        nếu tạo mới thì nói rõ khác phong cách gốc ở đâu. Nút "Đổi phong cách" ở bước duyệt vẫn dùng được.
+1. AI tự chọn (dựa trên nội dung footage + mục `hop_voi`, `nhip`, `huong_dan` của phong cách đã chọn – đọc file style):
+   thời lượng (TikTok 15–35s; Facebook 20–60s; nằm trong `nhip.tong_thoi_luong`) · hook 3 giây đầu ·
    thứ tự cảnh · câu giữ/bỏ · khối đồ hoạ (`khoi_do_hoa`) · nhạc theo `music.mood` (tiền tố tên file trong `nhac-nen`) · CTA.
 2. Viết `.work/projects/<ten>/edit.json` (xem `<P>/reference/edit-json.md`), `targets` = các nền tảng đã chọn.
    Chạy `render.py <edit.json> --plan` để kiểm tra thời lượng.
 3. **Hiện bản tóm tắt để duyệt** (bắt buộc, trước khi render):
    ```
    ## Bản dựng đề xuất: <ten>
-   - Phong cách: <ten> – vì <lý do ngắn>
+   - Phong cách: <ten> (<điểm>/10) – vì <lý do ngắn>; đã cân nhắc: <ten2> (<điểm>), <ten3> (<điểm>)
    - Xuất: TikTok 9:16 (+ Facebook 4:5) · thời lượng ~XXs · nhạc: <file> (vì ...) · phụ đề: <kiểu>
    - Hook 3s đầu: "<chữ trên màn hình>" + cảnh <mô tả>
    | # | Thời điểm | Cảnh (clip, giây gốc) | Nội dung / lời nói | Đồ hoạ |

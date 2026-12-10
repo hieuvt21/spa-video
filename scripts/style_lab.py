@@ -191,12 +191,19 @@ def do_list() -> None:
         print("Link chưa tải (links.txt):")
         for u in todo:
             print(f"  - {u}")
-    print("Phong cách tự tạo:")
-    mine = [s for s in all_styles() if s["loai"] == "tự tạo"]
+    styles = all_styles()
+    print("Phong cách có sẵn (đi kèm plugin):")
+    for s in styles:
+        if s["loai"].startswith("có sẵn"):
+            print(f"  - {s['ten']}{' [đã chỉnh trên máy này]' if s['loai'] != 'có sẵn' else ''}: {s['mo_ta']}")
+    print("Phong cách tự tạo / thêm từ xu hướng (phong-cach/):")
+    mine = [s for s in styles if s["loai"] == "tự tạo"]
     for s in mine:
-        print(f"  - {s['ten']}: {s['mo_ta']}")
+        src = s.get("nguon") or {}
+        tag = " [xu hướng]" if isinstance(src, dict) and src.get("loai") == "xu-huong" else ""
+        print(f"  - {s['ten']}{tag}: {s['mo_ta']}")
     if not mine:
-        print("  (chưa có)")
+        print("  (chưa có – tạo bằng /phong-cach-video hoặc /xu-huong-video)")
 
 
 def do_link(key: str, style: str) -> None:

@@ -45,6 +45,6 @@ if ($miss.Count) {
 } elseif ($prevErr.Count -and $proj) {
     Write-Output "[spa-video] Lần cài đặt trước còn lỗi: $($prevErr -join '; '). Có thể chạy lại /cai-dat-video."
 } elseif ($proj -and -not $update.Count) {
-    Write-Output "[spa-video] Môi trường đã sẵn sàng. Lệnh: /edit-video, /phong-cach-video, /brand-video, /huong-dan-video, /cai-dat-video."
+    Write-Output "[spa-video] Môi trường đã sẵn sàng. Lệnh: /edit-video, /phong-cach-video, /xu-huong-video, /brand-video, /huong-dan-video, /cai-dat-video."
 }
 exit 0

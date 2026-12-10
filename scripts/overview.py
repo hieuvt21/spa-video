@@ -56,7 +56,8 @@ def main():
     print(f"Nhạc nền ({len(music)}): " + (", ".join(music) if music else "chưa có"))
     print("Phong cách:")
     for s in data["phong_cach"]:
-        print(f"  - {s['ten']} ({s['loai']}): {s['mo_ta']}")
+        xh = isinstance(s.get('nguon'), dict) and s['nguon'].get('loai') == 'xu-huong'
+        print(f"  - {s['ten']} ({'xu hướng' if xh else s['loai']}): {s['mo_ta']}")
     print(f"Brand: {'đã điền' if brand_ok else 'CHƯA ĐIỀN (gõ /brand-video)'}; logo: {'có' if data['brand']['logo'] else 'chưa có'}")
     print(f"Video mẫu đã phân tích: {data['video_mau_da_phan_tich']}")
 

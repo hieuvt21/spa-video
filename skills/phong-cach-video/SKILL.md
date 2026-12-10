@@ -10,7 +10,7 @@ Trả lời bằng tiếng Việt. `P` = thư mục plugin (hai cấp trên thư
 `python "<P>/scripts/style_lab.py" <lệnh>`.
 
 ## Lệnh con
-- `danh-sach` → `style_lab.py list`, trình bày gọn (video mẫu, trạng thái, phong cách đã tạo), dừng.
+- `danh-sach` → `style_lab.py list`, trình bày gọn: phong cách có sẵn (7), phong cách tự tạo / từ xu hướng, video mẫu và trạng thái phân tích. Dừng.
 - `xem <ten>` → đọc `phong-cach/<ten>/phan-tich.md` + `style.yaml`, tóm tắt, dừng.
 - `thu <ten>` → `style_lab.py demo <ten>`, xem ảnh lưới QA, đưa đường dẫn bản nháp, dừng.
 - `sua <ten> [mô tả]` → sửa một phong cách (mục "Sửa phong cách" bên dưới).
