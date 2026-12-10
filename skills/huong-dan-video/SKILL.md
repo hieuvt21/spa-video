@@ -15,7 +15,7 @@ Trả lời bằng tiếng Việt, trình bày gọn bằng bảng/markdown. `P`
 2. In **bảng lệnh** dưới đây (nguyên văn, có thể rút gọn mô tả), rồi 2–4 dòng **"Trạng thái dự án"** từ overview
    (số nhóm footage chưa xuất, nhạc, brand đã điền chưa/logo, số phong cách tự tạo) kèm **gợi ý việc nên làm tiếp**
    (vd brand chưa điền → `/brand-video`; nhac-nen trống → thêm nhạc; có footage chưa xuất → `/edit-video`).
-3. Kết thúc bằng một dòng: "Xem chi tiết: `/huong-dan-video <chủ đề>` – lenh, dung-video, phong-cach, brand, thu-muc, quay, loi".
+3. Kết thúc bằng một dòng: "Xem chi tiết: `/huong-dan-video <chủ đề>` – lenh, dung-video, tu-anh, phong-cach, brand, thu-muc, quay, loi".
 
 ### Bảng lệnh
 | Lệnh | Việc |
@@ -23,6 +23,7 @@ Trả lời bằng tiếng Việt, trình bày gọn bằng bảng/markdown. `P`
 | `/edit-video` | Dựng video mới. Hỏi: Tự động / Thủ công, nền tảng (TikTok 9:16, Facebook 4:5…), nhóm footage |
 | `/edit-video tu-dong tiktok` | Dựng tự động cho TikTok, bỏ qua menu (đối số: `tu-dong`/`thu-cong`, `tiktok`/`facebook`/`ca-hai`/`vuong`/`ngang`, tên phong cách) |
 | `/edit-video sua <ten>` | Sửa video đã dựng: đổi cảnh, chữ, nhạc, phong cách… rồi xuất lại |
+| `/edit-video` (thư mục chỉ có ảnh) | Dựng video từ ảnh: chuyển động zoom/trượt, chữ, nhạc, giọng đọc AI tiếng Việt hoặc file tự thu âm |
 | `/phong-cach-video` | Tạo phong cách mới từ video mẫu (file trong `video-mau` hoặc dán link) |
 | `/phong-cach-video danh-sach` | Xem các phong cách và video mẫu đã phân tích |
 | `/phong-cach-video xem <ten>` | Xem chi tiết một phong cách |
@@ -53,6 +54,15 @@ Ngoài lệnh, có thể nói tự nhiên: "dựng video peel da cho TikTok 30 g
      Thủ công: bạn chọn phong cách, thời lượng, nhạc, phụ đề; duyệt hook → bảng cảnh → bản nháp.
   4. Render (~1–2 phút/nền tảng), kiểm tra chất lượng, giao file trong `video-sua/<ten>/`
      (video từng nền tảng, `.srt`, ảnh bìa, `dang-bai.txt` caption + hashtag, `ban-dung.json`).
+- `tu-anh` → dựng video khi không có video gốc, chỉ có ảnh:
+  1. Bỏ ảnh (jpg, png, heic của iPhone, webp) vào một thư mục con của `video-goc`, vd `video-goc/khuyen-mai-t12/`. Video 15–30s
+     cần ~8–15 ảnh, rộng ≥ 1080px, nét, đủ sáng. Có file thu âm giọng (.m4a/.mp3) thì để chung thư mục.
+  2. `/edit-video` → chọn thư mục đó → câu hỏi **Âm thanh**: giọng đọc AI + nhạc (AI viết kịch bản để bạn duyệt, giọng nữ/nam),
+     chỉ nhạc + chữ, hoặc dùng file tự thu âm.
+  3. Mỗi ảnh được "làm động": phóng to/thu nhỏ chậm về mặt hoặc sản phẩm, trượt ngang/dọc; ảnh ngang trong khung dọc được giữ
+     trọn trên nền mờ; ảnh sản phẩm nền trắng đặt trên nền màu; cặp ảnh trước/sau chia đôi khung hoặc vuốt chuyển.
+  4. Phụ đề khớp giọng đọc, nhạc tự nhỏ lại khi có giọng; đồ hoạ giá, % giảm, CTA, logo, màn kết như video thường.
+  Giọng đọc AI cần Internet (dịch vụ đọc của Microsoft, miễn phí). Có thể trộn ảnh với vài đoạn video ngắn.
 - `phong-cach` → 7 phong cách có sẵn (`sang-trong`, `trend-tiktok`, `truoc-sau`, `quy-trinh`, `review-san-pham`,
   `khuyen-mai`, `cam-nhan-khach` – lấy mô tả từ overview) + cách tạo/sửa/thử/xoá; `/xu-huong-video` thêm phong cách từ trend đang hot. Phong cách tự tạo và bản đã chỉnh
   nằm trong `phong-cach/` của dự án; kết quả phân tích video mẫu lưu trong `video-mau/da-phan-tich.json` (không phân tích lại).
@@ -67,6 +77,7 @@ Ngoài lệnh, có thể nói tự nhiên: "dựng video peel da cho TikTok 30 g
 - `quay` → mẹo quay để AI dựng tốt: quay dọc 9:16; giữ máy chắc/tripod (cảnh rung bị chấm điểm thấp); đủ sáng;
   mỗi cảnh 3–10s; nói rõ, gần mic, tắt máy xông/quạt nếu được (có lọc ồn nhưng nguồn sạch vẫn tốt hơn); quay cận
   sản phẩm/texture/tay thao tác; cảnh trước–sau cùng góc, cùng ánh sáng; xin đồng ý khi quay mặt khách.
+  Chụp ảnh: chụp dọc, chụp thêm vài ảnh cận chi tiết (da, texture, sản phẩm), để khoảng trống quanh chủ thể (để zoom/trượt).
 - `loi` → xử lý sự cố: hook báo thiếu công cụ → `/cai-dat-video`; "đồ hoạ: dùng chữ thường" → HyperFrames lỗi, video
   vẫn dùng được, chạy lại `/cai-dat-video`; phụ đề sai tên riêng → `/brand-video thuat-ngu`; tiếng ồn → lọc ồn trong
   `/edit-video` (mức nhẹ/vừa/mạnh); giọng bị méo sau lọc → hạ mức; render chậm → bình thường ~1–2 phút/nền tảng;

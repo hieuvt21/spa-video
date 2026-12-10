@@ -1,4 +1,4 @@
-"""Render video từ bản dựng edit.json: ffmpeg (cắt ghép, màu, âm thanh, phụ đề) + HyperFrames (đồ hoạ động).
+﻿"""Render video từ bản dựng edit.json: ffmpeg (cắt ghép, màu, âm thanh, phụ đề) + HyperFrames (đồ hoạ động).
 
 Dùng:
   python render.py .work/projects/<ten>/edit.json                      # xuất cho mọi nền tảng trong "targets"
@@ -20,8 +20,8 @@ from pathlib import Path
 
 import denoise
 import graphics
-from common import (BRAND, SUA, WORK, clip_work_dir, deep_merge, ffmpeg, fmt_t, load_style, load_yaml, probe, read_json,
-                    resolve, run, target_spec, write_json)
+from common import (BRAND, SUA, WORK, clip_work_dir, deep_merge, ffmpeg, fmt_t, is_image, load_style, load_yaml, open_image,
+                    probe, read_json, resolve, run, target_spec, write_json)
 
 ASPECTS = {"9:16": (9, 16), "4:5": (4, 5), "1:1": (1, 1), "16:9": (16, 9)}
 
@@ -89,9 +89,138 @@ def video_chain(info: dict, W: int, H: int, fps: int, speed: float, dur: float, 
     return vf
 
 
+# ---------------------------------------------------------------- cảnh từ ảnh tĩnh
+IMG_K = 3          # dựng khung ảnh ở 3x kích thước xuất rồi zoompan -> chuyển động mượt, không giật
+IMG_DEFAULTS = {"duration": 2.5, "motion": "auto", "zoom": 0.12, "pan": 0.14, "fit": "auto", "blur": 40, "dim": 0.55}
+MOTIONS = ("none", "zoom-in", "zoom-out", "pan-left", "pan-right", "pan-up", "pan-down")
+AUTO_CYCLE = ("zoom-in", "pan-right", "zoom-out", "pan-left")
+
+
+def img_opts(style: dict) -> dict:
+    return {**IMG_DEFAULTS, **(style.get("anh") or {})}
+
+
+def image_canvas(src: Path, W: int, H: int, fx: float, fy: float, fit: str, scale: float, opt: dict):
+    """Ảnh -> khung W x H. cover = phủ kín (cắt quanh điểm nhấn); blur = giữ trọn ảnh trên nền mờ của chính nó;
+    auto = cover nếu tỉ lệ ảnh gần tỉ lệ khung, ngược lại blur (vd ảnh ngang đặt vào khung dọc);
+    nen = giữ trọn ảnh trên nền màu opt["nen"] (hợp ảnh sản phẩm nền trắng / PNG trong suốt)."""
+    from PIL import Image, ImageEnhance, ImageFilter
+    img = open_image(src)
+    iw, ih = img.size
+    if fit == "auto":
+        r = (iw / ih) / (W / H)
+        fit = "cover" if 1 / 1.45 <= r <= 1.45 else "blur"
+    s = max(W / iw, H / ih)
+    if fit == "cover":
+        s *= scale
+        cw, ch = max(W, round(iw * s)), max(H, round(ih * s))
+        big = img.resize((cw, ch), Image.LANCZOS)
+        x, y = int((cw - W) * fx), int((ch - H) * fy)
+        return big.crop((x, y, x + W, y + H))
+    if fit == "nen":
+        bg = Image.new("RGB", (W, H), opt.get("nen") or "#FFFFFF")
+        c = min(W / iw, H / ih) * scale * 0.86
+        fg = img.resize((max(1, round(iw * c)), max(1, round(ih * c))), Image.LANCZOS)
+        bg.paste(fg, ((W - fg.width) // 2, (H - fg.height) // 2))
+        return bg
+    # blur: nền = ảnh phủ kín, làm mờ + tối; trên = trọn ảnh
+    small = img.resize((max(1, round(iw * s / 8)), max(1, round(ih * s / 8))), Image.BILINEAR)
+    small = small.filter(ImageFilter.GaussianBlur(max(1, opt["blur"] / 8)))
+    bg = small.resize((round(iw * s), round(ih * s)), Image.BILINEAR)
+    bx, by = (bg.width - W) // 2, (bg.height - H) // 2
+    bg = ImageEnhance.Brightness(bg.crop((bx, by, bx + W, by + H))).enhance(float(opt["dim"]))
+    c = min(W / iw, H / ih) * scale
+    fg = img.resize((max(1, round(iw * c)), max(1, round(ih * c))), Image.LANCZOS)
+    bg.paste(fg, ((W - fg.width) // 2, (H - fg.height) // 2))
+    return bg
+
+
+def render_image_segment(clip: dict, idx: int, W: int, H: int, fps: int, style: dict, rdir: Path, enc: list,
+                         post: list) -> Path:
+    from PIL import Image
+    opt = img_opts(style)
+    if clip.get("nen"):
+        opt["nen"] = clip["nen"]
+    dur = float(clip.get("duration", opt["duration"]))
+    k = IMG_K
+    CW, CH = W * k, H * k
+    fx, fy = float(clip.get("focus_x", 0.5)), float(clip.get("focus_y", 0.5))
+    fit = clip.get("fit", opt["fit"])
+    split = clip.get("split")
+    if split:   # trước / sau từ 2 ảnh: dọc -> trên/dưới, ngang -> trái/phải
+        s2 = resolve(split["src"])
+        if not is_image(resolve(clip["src"])) or not is_image(s2):
+            raise SystemExit("Chia đôi khung: hai nguồn phải cùng là ảnh hoặc cùng là video.")
+        vertical = H >= W
+        hw, hh = (CW, even(CH / 2)) if vertical else (even(CW / 2), CH)
+        a = image_canvas(resolve(clip["src"]), hw, hh, fx, fy, "cover", float(clip.get("scale", 1.0)), opt)
+        b = image_canvas(s2, hw, hh, float(split.get("focus_x", 0.5)), float(split.get("focus_y", 0.5)), "cover",
+                         float(split.get("scale", 1.0)), opt)
+        canvas = Image.new("RGB", (CW, CH))
+        canvas.paste(a, (0, 0))
+        canvas.paste(b, (0, hh) if vertical else (hw, 0))
+        motion = clip.get("motion", "none")
+    else:
+        canvas = image_canvas(resolve(clip["src"]), CW, CH, fx, fy, fit, float(clip.get("scale", 1.0)), opt)
+        motion = clip.get("motion", opt["motion"])
+    if motion == "auto":
+        motion = AUTO_CYCLE[idx % len(AUTO_CYCLE)]
+    if motion not in MOTIONS:
+        raise SystemExit(f"motion '{motion}' không hợp lệ. Dùng: auto, {', '.join(MOTIONS)}")
+    cpath = rdir / f"img_{idx:03d}.png"
+    canvas.save(cpath, compress_level=1)
+
+    n = max(2, int(round(dur * fps)))
+    E = f"(0.5-0.5*cos(PI*on/{n - 1}))"          # tăng tốc nhẹ ở đầu, chậm lại ở cuối
+    za, pa = float(clip.get("amount", opt["zoom"])), float(clip.get("amount", opt["pan"]))
+    if motion == "none":
+        vf = [f"scale={W}:{H}:flags=lanczos", f"fps={fps}"]
+        inp = ["-loop", "1", "-framerate", str(fps), "-t", f"{dur:.3f}", "-i", cpath.name]
+    else:
+        if motion in ("zoom-in", "zoom-out"):
+            z = f"1+{za}*{E}" if motion == "zoom-in" else f"{1 + za}-{za}*{E}"
+            x, y = f"(iw-iw/zoom)*{fx}", f"(ih-ih/zoom)*{fy}"
+        else:
+            z = f"{1 + pa}"
+            prog = {"pan-right": E, "pan-left": f"(1-{E})", "pan-down": E, "pan-up": f"(1-{E})"}[motion]
+            if motion in ("pan-left", "pan-right"):
+                x, y = f"(iw-iw/zoom)*{prog}", f"(ih-ih/zoom)*{fy}"
+            else:
+                x, y = f"(iw-iw/zoom)*{fx}", f"(ih-ih/zoom)*{prog}"
+        vf = [f"zoompan=z='{z}':x='{x}':y='{y}':d={n}:s={W}x{H}:fps={fps}"]
+        inp = ["-i", cpath.name]
+    out = rdir / f"seg_{idx:03d}.mov"
+    cmd = [ffmpeg(), "-y", "-hide_banner"] + inp + ["-f", "lavfi", "-t", f"{dur:.3f}", "-i", "anullsrc=r=48000:cl=stereo",
+                                                   "-filter_complex", f"[0:v]{','.join(vf + post)}[v];[1:a]anull[a]",
+                                                   "-map", "[v]", "-map", "[a]", "-t", f"{dur:.3f}"] + enc + ["-c:a", "pcm_s16le", out]
+    run(cmd, cwd=rdir)
+    cpath.unlink(missing_ok=True)
+    return out
+
+
+def normalize_clip(c: dict, style: dict, br: dict) -> dict:
+    """Cảnh ảnh: chuẩn hoá in/out/speed theo 'duration' để dòng thời gian dùng chung với cảnh video."""
+    if not is_image(c["src"]):
+        return c
+    c = dict(c)
+    d = float(c.get("duration", img_opts(style)["duration"]))
+    c.update({"in": 0.0, "out": d, "duration": d, "speed": 1.0, "audio": False, "_image": True})
+    if c.get("nen") in ("brand", "chinh", "phu"):   # màu nền lấy từ brand
+        c["nen"] = br.get({"brand": "mau_nen", "chinh": "mau_chinh", "phu": "mau_phu"}[c["nen"]]) or "#FFFFFF"
+    return c
+
+
 def render_segment(clip: dict, idx: int, W: int, H: int, fps: int, style: dict, rdir: Path, enc: list,
                    denoise_default=False) -> Path:
     src = resolve(clip["src"])
+    post = [g for g in [grade_filter(style.get("grade", {}))] if g]
+    lut = style.get("grade", {}).get("lut")
+    if lut and resolve(lut).exists():
+        shutil.copy(resolve(lut), rdir / "lut.cube")
+        post.append("lut3d=lut.cube")
+    post += ["setsar=1", "format=yuv420p"]
+    if is_image(src):
+        return render_image_segment(clip, idx, W, H, fps, style, rdir, enc, post)
     info = probe(src)
     t_in = float(clip.get("in", 0))
     t_out = min(float(clip.get("out", info["duration"])), info["duration"])
@@ -100,12 +229,6 @@ def render_segment(clip: dict, idx: int, W: int, H: int, fps: int, style: dict, 
     dur = src_dur / speed
     zoom = clip.get("zoom", style.get("zoom", {}).get("default", "none"))
     fx, fy = float(clip.get("focus_x", 0.5)), float(clip.get("focus_y", 0.5))
-    post = [g for g in [grade_filter(style.get("grade", {}))] if g]
-    lut = style.get("grade", {}).get("lut")
-    if lut and resolve(lut).exists():
-        shutil.copy(resolve(lut), rdir / "lut.cube")
-        post.append("lut3d=lut.cube")
-    post += ["setsar=1", "format=yuv420p"]
 
     out = rdir / f"seg_{idx:03d}.mov"
     cmd = [ffmpeg(), "-y", "-hide_banner", "-ss", f"{t_in:.3f}", "-t", f"{src_dur:.3f}", "-i", src]
@@ -113,6 +236,8 @@ def render_segment(clip: dict, idx: int, W: int, H: int, fps: int, style: dict, 
     n_in = 1
     if split:  # chia đôi khung: dọc -> trên/dưới, ngang -> trái/phải
         s2 = resolve(split["src"])
+        if is_image(s2):
+            raise SystemExit("Chia đôi khung: hai nguồn phải cùng là ảnh hoặc cùng là video.")
         info2 = probe(s2)
         cmd += ["-ss", f"{float(split.get('in', 0)):.3f}", "-t", f"{src_dur:.3f}", "-i", s2]
         n_in = 2
@@ -161,6 +286,11 @@ def render_end_card(idx: int, W: int, H: int, fps: int, dur: float, color: str, 
 
 
 # ---------------------------------------------------------------- phụ đề / chữ (ASS)
+def voiceovers(edit: dict) -> list[dict]:
+    vo = edit.get("voiceover") or []
+    return [vo] if isinstance(vo, dict) else list(vo)
+
+
 def load_words(clip: dict) -> list[dict]:
     data = read_json(clip_work_dir(resolve(clip["src"])) / "transcript.json")
     return [w for s in data["segments"] for w in s.get("words", [])] if data else []
@@ -235,9 +365,10 @@ def build_ass(edit: dict, st: dict, br: dict, timeline: list[dict], W: int, H: i
     if cap.get("enabled", True):
         maxw = int(cap.get("max_words", 4))
         upper = cap.get("uppercase", False)
+        groups = []
         for si, seg in enumerate(timeline):
             clip = seg.get("clip")
-            if not clip or not clip.get("captions", True) or not clip.get("audio", True):
+            if not clip or clip.get("_image") or not clip.get("captions", True) or not clip.get("audio", True):
                 continue
             t_in, t_out, sp = seg["in"], seg["out"], seg["speed"]
             seg_end = seg["start"] + seg["dur"] - (timeline[si + 1]["td"] if si + 1 < len(timeline) else 0)
@@ -245,7 +376,16 @@ def build_ass(edit: dict, st: dict, br: dict, timeline: list[dict], W: int, H: i
             for w in ws:
                 w["s"] = seg["start"] + (max(w["s"], t_in) - t_in) / sp
                 w["e"] = min(seg["start"] + (min(w["e"], t_out) - t_in) / sp, seg_end)
-            ws = [w for w in ws if w["s"] < seg_end - 0.05]
+            groups.append([w for w in ws if w["s"] < seg_end - 0.05])
+        for vo in voiceovers(edit):   # giọng đọc (AI hoặc tự thu) đặt trên dòng thời gian
+            if not vo.get("captions", True):
+                continue
+            v_in, v_out, v_st = float(vo.get("in", 0)), float(vo.get("out", 1e9)), float(vo.get("start", 0))
+            ws = [dict(w) for w in load_words({"src": vo["file"]}) if w["s"] >= v_in - 0.05 and w["e"] <= v_out + 0.1]
+            for w in ws:
+                w["s"], w["e"] = v_st + w["s"] - v_in, min(v_st + w["e"] - v_in, total)
+            groups.append([w for w in ws if w["s"] < total - 0.05])
+        for ws in groups:
             for ch in caption_chunks(ws, maxw):
                 a, b = ch[0]["s"], max(ch[-1]["e"], ch[0]["s"] + 0.3)
                 words = [w["w"].upper() if upper else w["w"] for w in ch]
@@ -376,7 +516,7 @@ def render_target(edit: dict, edit_path: Path, st: dict, br: dict, target: str, 
     enc_seg = ["-c:v", "libx264", "-preset", "ultrafast" if preview else "veryfast", "-crf", "26" if preview else "14",
                "-pix_fmt", "yuv420p", "-r", str(fps)]
     tr_def = st.get("transition", {"type": "fade", "duration": 0.4})
-    clips = [c for c in edit["clips"] if tkey in c.get("only", [tkey])]   # "only": ["tiktok"] = cảnh chỉ dùng cho 1 nền tảng
+    clips = [normalize_clip(c, st, br) for c in edit["clips"] if tkey in c.get("only", [tkey])]   # "only": ["tiktok"] = chỉ 1 nền tảng
     endc = edit.get("end_card")
     if endc is None and st.get("end_card", {}).get("enabled"):
         endc = {}
@@ -389,8 +529,10 @@ def render_target(edit: dict, edit_path: Path, st: dict, br: dict, target: str, 
     t0 = time.time()
     segs = []
     for i, c in enumerate(clips):
-        print(f"[{i + 1}/{len(clips)}] {Path(c['src']).name} {c.get('in', 0)}–{c.get('out', 'hết')}s"
-              + (" + chia đôi" if c.get("split") else ""), flush=True)
+        rng = (f"ảnh {c['duration']:.1f}s {c.get('motion', 'none' if c.get('split') else img_opts(st)['motion'])}"
+               if c.get("_image")
+               else f"{c.get('in', 0)}–{c.get('out', 'hết')}s")
+        print(f"[{i + 1}/{len(clips)}] {Path(c['src']).name} {rng}" + (" + chia đôi" if c.get("split") else ""), flush=True)
         if not plan:
             segs.append(render_segment(c, i, W, H, fps, st, rdir, enc_seg, edit.get("denoise", st.get("denoise", False))))
     if endc and not plan:
@@ -402,6 +544,14 @@ def render_target(edit: dict, edit_path: Path, st: dict, br: dict, target: str, 
         print(f"   {fmt_t(it['start'])} → {fmt_t(it['start'] + it['dur'])}  {lbl}" +
               (f"  (chuyển {it['ttype']} {it['td']:.2f}s)" if it["td"] else ""))
     print(f"   Tổng thời lượng ≈ {total:.1f}s")
+    for vo in voiceovers(edit):
+        vf = resolve(vo["file"])
+        if not vf.exists():
+            raise SystemExit(f"Không thấy file giọng đọc: {vo['file']}")
+        v_end = float(vo.get("start", 0)) + min(float(vo.get("out", 1e9)), probe(vf)["duration"]) - float(vo.get("in", 0))
+        print(f"   Giọng đọc {vf.name}: {fmt_t(float(vo.get('start', 0)))} → {fmt_t(v_end)}"
+              + (f"  CẢNH BÁO: dài hơn video {v_end - total:.1f}s, phần cuối sẽ bị cắt – tăng thời lượng ảnh/cảnh"
+                 if v_end > total + 0.05 else ""))
     if plan:
         return None
 
@@ -472,6 +622,19 @@ def render_target(edit: dict, edit_path: Path, st: dict, br: dict, target: str, 
         shutil.copytree(fonts, rdir / "fonts", dirs_exist_ok=True)
         fd = ":fontsdir=fonts"
     fc.append(f"{v}ass=subs.ass{fd},format=yuv420p[vout]")
+
+    for k, vo in enumerate(voiceovers(edit)):   # giọng đọc trộn vào tiếng gốc -> nhạc tự giảm khi có giọng
+        vf = resolve(vo["file"])
+        if vo.get("denoise"):
+            vf = Path(denoise.denoise(vf, vo["denoise"]) or vf)
+        inputs += ["-i", str(vf)]
+        d = int(round(float(vo.get("start", 0)) * 1000))
+        trim = f"atrim=start={float(vo.get('in', 0)):.3f}" + (f":end={float(vo['out']):.3f}" if vo.get("out") else "")
+        fc.append(f"[{n_in}:a]{trim},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,"
+                  f"volume={float(vo.get('volume', 1.0))},adelay={d}|{d}[vo{k}]")
+        fc.append(f"{au}[vo{k}]amix=inputs=2:duration=first:normalize=0[av{k}]")
+        au = f"[av{k}]"
+        n_in += 1
 
     music = edit.get("music")
     if music and music.get("file"):

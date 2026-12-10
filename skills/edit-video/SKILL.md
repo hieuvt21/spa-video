@@ -1,6 +1,6 @@
 ---
 name: edit-video
-description: Dựng video ngắn hoàn chỉnh cho Spa / làm đẹp / mỹ phẩm từ footage tự quay (video-goc) – chế độ Tự động hoặc Thủ công, phụ đề tiếng Việt, nhạc, phong cách, đồ hoạ HyperFrames, xuất cho TikTok/Reels và Facebook. Dùng khi người dùng gõ /edit-video hoặc muốn edit, dựng, cắt ghép video từ footage.
+description: Dựng video ngắn hoàn chỉnh cho Spa / làm đẹp / mỹ phẩm từ footage tự quay hoặc từ ẢNH (video-goc) – chế độ Tự động hoặc Thủ công, phụ đề tiếng Việt, nhạc, phong cách, đồ hoạ HyperFrames, xuất cho TikTok/Reels và Facebook. Dùng khi người dùng gõ /edit-video hoặc muốn edit, dựng, cắt ghép video từ footage.
 argument-hint: "[tu-dong|thu-cong|sua <ten>] [nen-tang] [phong-cach]"
 ---
 
@@ -24,7 +24,10 @@ Hỏi trong **một** lần gọi (bỏ câu đã có đối số / câu thừa)
 1. **Chế độ** (header "Chế độ"): `Tự động (Recommended)` – AI tự chọn mọi thứ, bạn duyệt bản tóm tắt trước khi render · `Thủ công` – bạn chọn phong cách, thời lượng, nhạc, phụ đề và duyệt từng bước.
 2. **Nền tảng** (header "Xuất cho", multiSelect): `TikTok / Reels / Shorts – dọc 9:16 (Recommended)` · `Facebook bảng tin – 4:5` · `Vuông 1:1` · `Ngang 16:9 (YouTube)`.
    Chỉ render đúng các nền tảng được chọn. Map: tiktok, facebook-feed, vuong, ngang.
-3. **Footage** (chỉ khi có >1 nhóm): tối đa 4 nhóm, ưu tiên nhóm **chưa xuất**; mô tả = số file + tổng giây. Nhóm khác: gõ ở "Other".
+3. **Footage** (chỉ khi có >1 nhóm): tối đa 4 nhóm, ưu tiên nhóm **chưa xuất**; mô tả = số video/ảnh + tổng giây. Nhóm khác: gõ ở "Other".
+4. **Âm thanh** (CHỈ khi nhóm footage là ảnh – `loai` = `anh` trong overview, hoặc ảnh + video không lời; header "Âm thanh"):
+   `Giọng đọc AI + nhạc (Recommended)` – AI viết kịch bản, đọc bằng giọng tiếng Việt, phụ đề khớp giọng ·
+   `Chỉ nhạc + chữ` · `Tôi có file thu âm` (file .mp3/.m4a/.wav để trong cùng thư mục ảnh). Xem mục 2b.
 
 Tên video (`<ten>`): slug không dấu từ tên nhóm footage (vd `peel-da-thang-12`).
 
@@ -58,6 +61,35 @@ python "<P>/scripts/highlights.py" <thư-mục-nhóm>      # SAU transcribe: ch�
   Giọng nghe "khô/méo" → hạ mức (`manh` → `vua` → `nhe`). Lọc ồn không xử lý được tiếng người khác nói chen.
 - Footage ngang nhưng xuất dọc: dùng `mat_nguoi.focus_x/focus_y` gợi ý để giữ mặt/sản phẩm trong khung.
 - Nhạc đã chọn + phong cách nhịp nhanh → `python "<P>/scripts/beats.py" <file-nhạc>` và đặt điểm cắt gần phách.
+
+## 2b. Dựng từ ẢNH (nhóm chỉ có ảnh, hoặc ảnh xen video)
+- `analyze.py` nhận ảnh jpg/png/webp/heic (ảnh iPhone), tự xoay theo EXIF. Ảnh lưới chung: `.work/anh_sheet_XX.jpg` (ô ghi `#số tên-file`)
+  → **xem bằng Read** để hiểu từng ảnh (trước/sau? sản phẩm? không gian? khách?). Dòng in ra có kích thước, `ẢNH NHỎ` (<1080px – tránh zoom mạnh,
+  ưu tiên `fit: "nen"`/`blur`), vị trí mặt người (`focus_x/focus_y`). Không chạy `highlights.py` cho ảnh.
+- **Cảnh ảnh** trong `clips`: `{"src": "video-goc/nhom/a.jpg", "duration": 2.5, "motion": "zoom-in", "focus_x": .., "focus_y": ..}` –
+  chi tiết `reference/edit-json.md`. Quy tắc chọn:
+  - Thời lượng mỗi ảnh: nhịp nhanh 1.2–2s, sang trọng 2.5–4s; 15–30s cần ~8–15 ảnh. Ít ảnh → mỗi ảnh lâu hơn + đổi kiểu chuyển động; không lặp ảnh liền nhau.
+  - `motion`: đổi luân phiên giữa các cảnh (zoom-in → pan → zoom-out…); ảnh có mặt người / chi tiết da → `zoom-in` với focus vào mặt;
+    ảnh không gian spa → `pan-left/right`; ảnh chữ/bảng giá → `none`. `auto` = tự xoay vòng.
+  - `fit`: `auto` (mặc định – ảnh gần tỉ lệ khung thì phủ kín, ảnh ngang trong khung dọc thì giữ trọn ảnh trên nền mờ);
+    ảnh sản phẩm nền trắng / PNG trong suốt → `"fit": "nen", "nen": "#FFFFFF"` (hoặc `"brand"` = màu nền brand).
+  - **Trước / sau**: cặp ảnh → một cảnh có `split` (chia đôi khung) + đồ hoạ `before-after`, HOẶC hai cảnh liền nhau với
+    `"transition": "wipeleft"` (vuốt chuyển) + nhãn TRƯỚC / SAU. Ảnh trước/sau phải cùng góc chụp – không cùng thì báo người dùng.
+  - Chuyển cảnh giữa ảnh: `fade`/`smoothleft`/`wipeleft`/`zoomin` (xfade) hoặc `cut` theo phách nhạc (`beats.py`).
+- **Âm thanh** (theo câu hỏi 4 ở menu):
+  - *Giọng đọc AI*: viết kịch bản 1 câu / 1 ý, câu ngắn (≤ 15 chữ), văn nói, có hook ở câu đầu và CTA ở câu cuối; theo quy tắc
+    quảng cáo (không "trị dứt điểm", "100%"…). Đưa kịch bản vào bản tóm tắt để duyệt. Tạo giọng:
+    `python "<P>/scripts/tts.py" --ten <ten> --giong nu|nam --toc +8% --file .work/projects/<ten>/kich-ban.txt`
+    (viết kịch bản vào file đó trước; mỗi dòng một câu). Lệnh in **mốc từng câu** → chia `duration` ảnh để mỗi câu rơi vào ảnh
+    minh hoạ đúng ý; tổng thời lượng ảnh ≥ giọng đọc + 0.5s. Đặt `"voiceover": {"file": "<đường dẫn in ra>", "start": 0.2}`.
+    Phụ đề tạo tự động từ kịch bản (đúng chính tả). Cần Internet; kịch bản được gửi đến dịch vụ đọc của Microsoft.
+    Lỗi kết nối → thử lại, đổi giọng, hoặc chuyển sang "Chỉ nhạc + chữ".
+  - *Tự thu âm*: `transcribe.py <file-thu-âm>` (có lọc ồn như video) → sửa chính tả transcript → `"voiceover": {"file": ..., "start": 0}`
+    (thêm `"denoise": "vua"` nếu ồn; `in`/`out` để cắt bớt đầu/cuối).
+  - *Chỉ nhạc + chữ*: không có phụ đề lời nói → ý chính truyền bằng đồ hoạ (`title`, `tag`, `step`, `price`, `cta`) – mỗi ảnh 1 dòng chữ ngắn,
+    không quá 3–4 khối chữ trong 15s.
+  - Luôn có nhạc nền (nhạc tự giảm khi có giọng đọc).
+- Ảnh xen video: dùng chung `clips`; cảnh video vẫn chọn theo highlights như mục 2.
 
 ## 3A. Chế độ TỰ ĐỘNG
 0. **Phong cách**:
@@ -102,7 +134,10 @@ python "<P>/scripts/highlights.py" <thư-mục-nhóm>      # SAU transcribe: ch�
    - **Nhạc**: `AI chọn theo phong cách (Recommended)` · `Không dùng nhạc` · tối đa 2 file cụ thể trong `nhac-nen`.
      (Nếu `nhac-nen` trống: `Không dùng nhạc` · `Tôi sẽ thêm nhạc sau`.)
    - **Phụ đề**: `Theo phong cách (Recommended)` · `Karaoke từng từ` · `Cả câu` · `Không phụ đề`.
-2. Phân tích (mục 2).
+   - Dựng từ ảnh + giọng đọc AI: thay câu **Phụ đề** bằng **Giọng đọc**: `Giọng nữ, tốc độ vừa (Recommended)` · `Giọng nữ, nhanh (+15%)` ·
+     `Giọng nam, tốc độ vừa` · `Giọng nam, nhanh (+15%)`. Sau phân tích, thêm **điểm duyệt kịch bản** (hiện kịch bản từng câu +
+     ảnh minh hoạ cho mỗi câu; `Đồng ý (Recommended)` · sửa ở "Other") trước điểm duyệt 1.
+2. Phân tích (mục 2, và 2b nếu có ảnh).
 3. **Điểm duyệt 1 – Hook**: AskUserQuestion với 3 phương án mở đầu (label ngắn; mô tả = chữ trên màn hình + cảnh dùng).
 4. **Điểm duyệt 2 – Bảng cảnh**: hiện bảng như mẫu ở 3A, hỏi `Đồng ý (Recommended)` · `Xem bản nháp` · (sửa: "Other").
 5. **Điểm duyệt 3 – Bản nháp**: `render.py <edit.json> --preview` → đưa đường dẫn file nháp

@@ -23,11 +23,13 @@ Xem ví dụ đầy đủ: `<P>/styles/trend-tiktok.yaml` (nhanh) và `<P>/style
 | `music` | `mood`: tiền tố tên file trong `nhac-nen` (`nhe-nhang`, `soi-dong`, `sang-trong`, `vui-tuoi`); `volume` (0.15–0.35) |
 | `end_card` | `{enabled, duration, transition}` |
 | `denoise` | mặc định lọc ồn cho phong cách (`nhe`/`vua`/`manh`/false) |
+| `anh` | cảnh từ ảnh tĩnh: `duration` (giây mỗi ảnh), `motion` (`auto`/`zoom-in`/`zoom-out`/`pan-*`/`none`), `zoom` (0.12), `pan` (0.14), `fit` (`auto`/`cover`/`blur`/`nen`), `blur` (độ mờ nền, 40), `dim` (độ sáng nền mờ, 0.55) |
 
 Khối đồ hoạ riêng (tuỳ chọn): `phong-cach/<ten>/blocks/<type>.html` – chép từ `<P>/hyperframes/blocks/` rồi sửa CSS/hiệu ứng,
 giữ cấu trúc `<template>/<style>/<script>`.
 
 **Plugin làm được:** cắt ghép theo nhịp/phách, zoom chậm/punch, chuyển cảnh xfade, chia đôi màn hình, chỉnh màu, vignette, LUT,
-phụ đề karaoke/cả câu, chữ & đồ hoạ động HTML (HyperFrames), logo, màn kết, nhạc + giảm nhạc khi nói, lọc ồn, tốc độ nhanh/chậm.
+phụ đề karaoke/cả câu, chữ & đồ hoạ động HTML (HyperFrames), logo, màn kết, nhạc + giảm nhạc khi nói, lọc ồn, tốc độ nhanh/chậm,
+dựng từ ảnh tĩnh (zoom/trượt kiểu Ken Burns, nền mờ, trước/sau) + giọng đọc AI tiếng Việt.
 **Chưa làm được** (ghi rõ "chỉ tái hiện gần đúng" nếu xu hướng cần): tách nền/green screen, che mặt tự động, hiệu ứng AI
 (đổi mặt, làm đẹp da AI), theo dõi chuyển động (chữ bám vật), speed-ramp mượt theo đường cong, chuyển cảnh 3D phức tạp.

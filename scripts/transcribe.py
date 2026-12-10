@@ -1,9 +1,10 @@
-"""Phiên âm lời nói tiếng Việt (faster-whisper, chạy trên máy), có mốc thời gian từng từ.
+﻿"""Phiên âm lời nói tiếng Việt (faster-whisper, chạy trên máy), có mốc thời gian từng từ.
 
 Dùng:
   python transcribe.py                       # mọi video trong video-goc (bỏ qua file đã có cache)
   python transcribe.py video-goc/a.mp4 --model large-v3-turbo
   python transcribe.py --force               # phiên âm lại
+  python transcribe.py video-goc/thu-am.m4a  # file thu âm giọng đọc (dùng làm "voiceover" khi dựng từ ảnh)
 Kết quả: .work/clips/<ten>/transcript.json (đoạn + từ) và transcript.txt (dễ đọc).
 Từ điển thuật ngữ: brand/thuat-ngu.txt (mỗi dòng một từ: tên spa, dịch vụ, sản phẩm) giúp viết đúng chính tả.
 """
@@ -15,7 +16,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from common import BRAND, GOC, VIDEO_EXT, clip_work_dir, ffmpeg, fmt_t, list_media, probe, resolve
+from common import AUDIO_EXT, BRAND, GOC, VIDEO_EXT, clip_work_dir, ffmpeg, fmt_t, list_media, probe, resolve
 
 
 def glossary_prompt() -> str | None:
@@ -101,7 +102,8 @@ def main():
     ap.add_argument("--loc-on", choices=["nhe", "vua", "manh", "khong"], default=None,
                     help="lọc ồn trước khi phiên âm (mặc định: theo gợi ý của analyze.py)")
     a = ap.parse_args()
-    files = [resolve(f) for f in a.files] or list_media(resolve(a.folder) if a.folder else GOC, VIDEO_EXT, recursive=True)
+    files = [resolve(f) for f in a.files] or list_media(resolve(a.folder) if a.folder else GOC, VIDEO_EXT | AUDIO_EXT,
+                                                             recursive=True)
     todo = []
     for f in files:
         tj = clip_work_dir(f) / "transcript.json"

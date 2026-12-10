@@ -1,4 +1,4 @@
-"""Chấm điểm từng giây của footage và tìm các ĐOẠN NỔI BẬT để cắt ghép.
+﻿"""Chấm điểm từng giây của footage và tìm các ĐOẠN NỔI BẬT để cắt ghép.
 
   python highlights.py video-goc/peel-da          # cả nhóm (thư mục) – xếp hạng chung
   python highlights.py video-goc/a.mp4 --top 8
@@ -302,9 +302,9 @@ def main():
     a = ap.parse_args()
     files = []
     for p in [resolve(x) for x in a.paths] or [GOC]:
-        files += list_media(p, VIDEO_EXT, recursive=True) if p.is_dir() else [p]
+        files += list_media(p, VIDEO_EXT, recursive=True) if p.is_dir() else ([p] if p.suffix.lower() in VIDEO_EXT else [])
     if not files:
-        print("Không có video."); return
+        print("Không có video (ảnh tĩnh không cần chấm điểm đoạn – xem analyze.py)."); return
     allseg, avoid = [], []
     for f in files:
         print(f"== Chấm điểm {f.relative_to(ROOT) if f.is_relative_to(ROOT) else f} ...", flush=True)

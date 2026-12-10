@@ -59,6 +59,44 @@ Thời gian của **clip** (`in`, `out`) tính theo **file gốc**. Thời gian 
 | `transition_duration` | theo style | giây |
 | `only` | mọi nền tảng | chỉ dùng clip này cho các nền tảng liệt kê, vd `["tiktok"]` |
 
+## Cảnh từ ẢNH (jpg, png, webp, heic…)
+Clip có `src` là ảnh dùng `duration` thay cho `in`/`out`/`speed` (ảnh không có tiếng, không có phụ đề riêng):
+
+```json
+{"src": "video-goc/khuyen-mai/01.jpg", "duration": 2.5, "motion": "zoom-in", "focus_x": 0.5, "focus_y": 0.35, "transition": "fade"}
+{"src": "video-goc/khuyen-mai/kem.png", "duration": 2.0, "fit": "nen", "nen": "#FFFFFF", "motion": "zoom-in"}
+{"src": "video-goc/khuyen-mai/truoc.jpg", "duration": 2.5, "split": {"src": "video-goc/khuyen-mai/sau.jpg", "focus_y": 0.4}}
+```
+
+| Trường | Mặc định | Ý nghĩa |
+|---|---|---|
+| `duration` | `anh.duration` của style, 2.5 | số giây ảnh hiện |
+| `motion` | `anh.motion` của style, `auto` | `zoom-in`, `zoom-out` (phóng/thu về `focus`), `pan-left`, `pan-right`, `pan-up`, `pan-down` (trượt khung), `none`, `auto` (xoay vòng zoom-in → pan-right → zoom-out → pan-left). Có chậm dần ở đầu & cuối. Cảnh `split` mặc định `none` |
+| `amount` | `anh.zoom` 0.12 / `anh.pan` 0.14 | mức phóng / trượt (0.05 nhẹ – 0.25 mạnh) |
+| `fit` | `anh.fit`, `auto` | `cover` = phủ kín khung (cắt quanh focus) · `blur` = giữ trọn ảnh trên nền mờ của chính ảnh · `nen` = giữ trọn ảnh trên nền màu · `auto` = cover nếu tỉ lệ ảnh gần tỉ lệ khung, ngược lại blur |
+| `nen` | `#FFFFFF` | màu nền cho `fit: "nen"`: mã màu, hoặc `brand` / `chinh` / `phu` = màu nền / chính / phụ trong brand.yaml |
+| `focus_x`, `focus_y` | 0.5 | điểm nhấn (zoom hướng vào đây; phần giữ lại khi cắt khung) – lấy từ `mat_nguoi` của analyze |
+| `scale` | 1.0 | phóng to tĩnh thêm |
+| `split` | – | trước/sau từ 2 ảnh (cả hai phải là ảnh): `{"src", "focus_x", "focus_y", "scale"}` |
+
+Ảnh và video có thể xen nhau trong cùng `clips`. Ảnh tự xoay theo EXIF; ảnh PNG trong suốt được đặt trên nền trắng.
+
+## voiceover – giọng đọc (AI hoặc tự thu)
+```json
+"voiceover": {"file": ".work/projects/<ten>/giong-doc_nu_ab12cd34.mp3", "start": 0.2}
+```
+| Trường | Mặc định | Ý nghĩa |
+|---|---|---|
+| `file` | – | file giọng đọc: do `tts.py` tạo, hoặc file thu âm (đã chạy `transcribe.py`) |
+| `start` | 0 | giây bắt đầu đọc trên video thành phẩm |
+| `in`, `out` | 0, hết file | cắt bớt đầu/cuối file giọng |
+| `volume` | 1.0 | |
+| `denoise` | false | lọc ồn file thu âm: `nhe` / `vua` / `manh` |
+| `captions` | true | phụ đề theo giọng đọc (từ transcript.json của file) |
+
+Có thể là **danh sách** nhiều đoạn giọng: `"voiceover": [{"file": ..., "start": 0}, {"file": ..., "start": 8}]`.
+Nhạc nền tự giảm khi có giọng (`music.duck`). Giọng dài hơn video → `render.py --plan` cảnh báo, phần thừa bị cắt.
+
 ## graphics – đồ hoạ động HyperFrames
 Mỗi mục: `type`, `start`, `duration`, `pos` (`top`, `upper`, `center`, `lower`, `bottom`), `vars`.
 

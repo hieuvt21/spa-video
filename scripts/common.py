@@ -45,6 +45,30 @@ WORK = ROOT / ".work"
 
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".mkv", ".avi", ".webm", ".mts", ".3gp"}
 AUDIO_EXT = {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac"}
+IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".bmp", ".tif", ".tiff"}
+MEDIA_EXT = VIDEO_EXT | IMAGE_EXT
+
+
+def is_image(path: str | Path) -> bool:
+    return Path(path).suffix.lower() in IMAGE_EXT
+
+
+def open_image(path: Path):
+    """Mở ảnh bằng Pillow: tự xoay theo EXIF (ảnh chụp điện thoại), hỗ trợ HEIC của iPhone (cần pillow-heif), trả về RGB."""
+    from PIL import Image, ImageOps
+    if path.suffix.lower() in (".heic", ".heif"):
+        try:
+            import pillow_heif
+            pillow_heif.register_heif_opener()
+        except ImportError:
+            sys.exit("Ảnh HEIC cần thư viện pillow-heif. Chạy lại /cai-dat-video.")
+    img = ImageOps.exif_transpose(Image.open(path))
+    if img.mode in ("RGBA", "LA", "P"):   # ảnh PNG trong suốt -> nền trắng
+        img = img.convert("RGBA")
+        bg = Image.new("RGB", img.size, (255, 255, 255))
+        bg.paste(img, mask=img.split()[-1])
+        return bg
+    return img.convert("RGB")
 
 # Nền tảng đăng -> thông số xuất. safe = vùng bị giao diện app che (tỉ lệ khung hình)
 TARGETS = {
@@ -106,7 +130,11 @@ def run(cmd: list, cwd: Path | None = None) -> subprocess.CompletedProcess:
 
 
 def probe(path: Path) -> dict:
-    """Thông tin cơ bản: thời lượng, kích thước hiển thị (đã tính xoay), fps, có audio."""
+    """Thông tin cơ bản: thời lượng, kích thước hiển thị (đã tính xoay), fps, có audio. Ảnh: thời lượng 0, không audio."""
+    if is_image(path):
+        w, h = open_image(Path(path)).size
+        return {"file": str(path), "duration": 0.0, "has_audio": False, "image": True, "width": w, "height": h,
+                "orientation": "doc" if h > w else ("ngang" if w > h else "vuong")}
     r = run([ffprobe(), "-v", "error", "-print_format", "json", "-show_format", "-show_streams", path])
     info = json.loads(r.stdout)
     v = next((s for s in info["streams"] if s["codec_type"] == "video"), None)

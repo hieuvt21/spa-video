@@ -1,10 +1,12 @@
-"""Phân tích footage: thông số, khung hình mẫu (contact sheet), đổi cảnh, khoảng lặng.
+﻿"""Phân tích footage: thông số, khung hình mẫu (contact sheet), đổi cảnh, khoảng lặng.
 
 Dùng:
   python analyze.py                 # mọi video trong video-goc
   python analyze.py video-goc/a.mp4 # một hoặc vài file
   python analyze.py --folder video-mau
 Kết quả: .work/clips/<ten>/info.json và sheet_XX.jpg (ảnh lưới có mốc thời gian để Claude xem).
+Ảnh (jpg/png/heic/webp...) trong video-goc cũng được phân tích: kích thước, độ sáng/nét, vị trí khuôn mặt;
+mọi ảnh của một lần chạy được ghép chung vào .work/anh_sheet_XX.jpg (đánh số #1, #2... theo thứ tự tên file).
 """
 from __future__ import annotations
 
@@ -15,7 +17,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageStat
 
-from common import GOC, ROOT, VIDEO_EXT, WORK, clip_work_dir, ffmpeg, find_font, fmt_t, list_media, probe, resolve, run
+from common import (GOC, MEDIA_EXT, ROOT, WORK, clip_work_dir, ffmpeg, find_font, fmt_t, is_image, list_media, open_image,
+                    probe, resolve, run)
 
 THUMB_LONG = 320  # cạnh dài của ảnh thu nhỏ
 PER_SHEET = 24
@@ -50,7 +53,8 @@ def frame_scores(img: Image.Image) -> dict:
     return {"sang": round(bright), "net": round(sharp, 1)}
 
 
-def make_sheets(frames: list[tuple[float, Path, dict]], out_dir: Path, title: str) -> list[str]:
+def make_sheets(frames: list[tuple[float, Path, dict]], out_dir: Path, title: str, labels: list[str] | None = None,
+                prefix: str = "sheet") -> list[str]:
     font = find_font(["arialbd", "arial", "segoeuib", "segoeui"])
     f_small = ImageFont.truetype(str(font), 16) if font else ImageFont.load_default()
     f_title = ImageFont.truetype(str(font), 20) if font else ImageFont.load_default()
@@ -69,10 +73,10 @@ def make_sheets(frames: list[tuple[float, Path, dict]], out_dir: Path, title: st
         for k, (img, (t, _, sc)) in enumerate(zip(imgs, chunk)):
             x = pad + (k % cols) * (tw + pad)
             y = head + pad + (k // cols) * (th + lab + pad)
-            label = f"{fmt_t(t)}  S{sc['sang']} N{sc['net']:.0f}"
+            label = (labels[si + k] if labels else fmt_t(t)) + f"  S{sc['sang']} N{sc['net']:.0f}"
             d.text((x + 2, y + 2), label, fill=(255, 230, 0), font=f_small)
             sheet.paste(img, (x, y + lab))
-        name = out_dir / f"sheet_{si // PER_SHEET + 1:02d}.jpg"
+        name = out_dir / f"{prefix}_{si // PER_SHEET + 1:02d}.jpg"
         sheet.save(name, quality=85)
         sheets.append(str(name))
     return sheets
@@ -87,7 +91,8 @@ def face_focus(frames: list) -> dict | None:
         return None
     xs, ys, hit = [], [], 0
     for t, p, _ in frames:
-        img = cv2.imread(str(p))
+        import numpy as np
+        img = cv2.imdecode(np.fromfile(str(p), dtype=np.uint8), cv2.IMREAD_COLOR)  # imread không đọc được đường dẫn có dấu
         if img is None:
             continue
         g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
@@ -103,7 +108,34 @@ def face_focus(frames: list) -> dict | None:
     return {"so_khung_co_mat": hit, "focus_x": round(xs[len(xs) // 2], 2), "focus_y": round(ys[len(ys) // 2], 2)}
 
 
+def analyze_image(path: Path, force: bool = False) -> dict:
+    """Ảnh tĩnh: kích thước, độ sáng/nét, vị trí mặt người (để chọn điểm nhấn khi zoom/cắt khung)."""
+    wd = clip_work_dir(path)
+    cached = wd / "info.json"
+    if cached.exists() and not force:
+        return json.loads(cached.read_text(encoding="utf-8"))
+    img = open_image(path)
+    w, h = img.size
+    det = img.copy()
+    det.thumbnail((900, 900))
+    det_p = wd / "detect.jpg"
+    det.save(det_p, quality=90)
+    th = img.copy()
+    th.thumbnail((THUMB_LONG, THUMB_LONG))
+    th_p = wd / "thumb.jpg"
+    th.save(th_p, quality=85)
+    sc = frame_scores(det)
+    info = {"file": str(path), "loai": "anh", "image": True, "duration": 0.0, "has_audio": False, "width": w, "height": h,
+            "orientation": "doc" if h > w else ("ngang" if w > h else "vuong"), "megapixel": round(w * h / 1e6, 1),
+            "nho": max(w, h) < 1080, **sc, "thumb": str(th_p), "mat_nguoi": face_focus([(0, det_p, sc)]),
+            "work_dir": str(wd)}
+    cached.write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
+    return info
+
+
 def analyze(path: Path, n_max: int, do_scenes: bool, force: bool = False) -> dict:
+    if is_image(path):
+        return analyze_image(path, force)
     wd = clip_work_dir(path)
     cached = wd / "info.json"
     if cached.exists() and not force:
@@ -147,13 +179,25 @@ def main():
     ap.add_argument("--no-scenes", action="store_true", help="bỏ dò đổi cảnh (nhanh hơn)")
     ap.add_argument("--force", action="store_true", help="phân tích lại dù đã có kết quả")
     a = ap.parse_args()
-    files = [resolve(f) for f in a.files] or list_media(resolve(a.folder) if a.folder else GOC, VIDEO_EXT, recursive=True)
+    files = [resolve(f) for f in a.files] or list_media(resolve(a.folder) if a.folder else GOC, MEDIA_EXT, recursive=True)
     if not files:
-        print("Không có video nào để phân tích.")
+        print("Không có video hay ảnh nào để phân tích.")
         return
-    summary = []
+    summary, images = [], []
     for f in files:
-        print(f"== Phân tích {f.relative_to(ROOT) if f.is_relative_to(ROOT) else f} ...", flush=True)
+        rel = f.relative_to(ROOT) if f.is_relative_to(ROOT) else f
+        if is_image(f):
+            info = analyze(f, a.frames, False, a.force)
+            images.append(info)
+            mat = info.get("mat_nguoi") or {}
+            print(f"== Ảnh #{len(images)} {rel}: {info['width']}x{info['height']} ({info['orientation']})  "
+                  f"sáng {info['sang']} nét {info['net']}" + ("  ẢNH NHỎ (<1080px), có thể bị mờ khi phóng" if info["nho"] else "")
+                  + (f"  mặt người tại ({mat.get('focus_x')},{mat.get('focus_y')})" if mat.get("so_khung_co_mat") else ""),
+                  flush=True)
+            summary.append({"so": len(images), **{k: info[k] for k in ("file", "loai", "width", "height", "orientation",
+                                                                         "sang", "net", "nho", "mat_nguoi", "work_dir")}})
+            continue
+        print(f"== Phân tích {rel} ...", flush=True)
         info = analyze(f, a.frames, not a.no_scenes, a.force)
         sc = info["scene_changes"]
         mat = info.get("mat_nguoi") or {}
@@ -170,6 +214,14 @@ def main():
         summary.append({k: info[k] for k in ("file", "duration", "width", "height", "orientation", "fps", "has_audio",
                                               "scene_changes", "silences", "mat_nguoi", "on_nen_db", "goi_y_loc_on",
                                               "sheets", "work_dir") if k in info})
+    if images:
+        for old in WORK.glob("anh_sheet_*.jpg"):
+            old.unlink()
+        sheets = make_sheets([(0, Path(i["thumb"]), {"sang": i["sang"], "net": i["net"]}) for i in images], WORK,
+                             f"{len(images)} ảnh", [f"#{k + 1} {Path(i['file']).name[:18]}" for k, i in enumerate(images)],
+                             prefix="anh_sheet")
+        for s_ in sheets:
+            print(f"   ảnh lưới (mọi ảnh): {s_}")
     (WORK / "analysis.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Tổng hợp: {WORK / 'analysis.json'}")
 
