@@ -21,7 +21,7 @@ from pathlib import Path
 import denoise
 import graphics
 from common import (BRAND, SUA, WORK, clip_work_dir, deep_merge, ffmpeg, fmt_t, is_image, load_style, load_yaml, open_image,
-                    probe, read_json, resolve, run, target_spec, write_json)
+                    probe, read_json, resolve, run, target_spec, tonemap_vf, write_json)
 
 ASPECTS = {"9:16": (9, 16), "4:5": (4, 5), "1:1": (1, 1), "16:9": (16, 9)}
 
@@ -72,6 +72,7 @@ def video_chain(info: dict, W: int, H: int, fps: int, speed: float, dur: float, 
                 style: dict, scale: float = 1.0) -> list[str]:
     sw, sh = info["width"], info["height"]
     vf = [f"setpts=(PTS-STARTPTS)/{speed}"]
+    tm = [tonemap_vf(info)] if info.get("hdr") else []   # HDR (iPhone) -> màu thường, làm ở cỡ khung xuất cho nhanh
     if zoom in ("in", "out"):
         amt = float(style.get("zoom", {}).get("amount", 0.08))
         k = 2  # dựng ở 2x rồi zoompan để chuyển động mượt
@@ -80,12 +81,12 @@ def video_chain(info: dict, W: int, H: int, fps: int, speed: float, dur: float, 
         n = max(1, int(round(dur * fps)))
         z = f"1+{amt}*on/{n}" if zoom == "in" else f"{1 + amt}-{amt}*on/{n}"
         vf += [f"scale={cw}:{ch}:flags=bicubic", f"crop={W * k}:{H * k}:{int((cw - W * k) * fx)}:{int((ch - H * k) * fy)}",
-               f"fps={fps}", f"zoompan=z='{z}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d=1:s={W}x{H}:fps={fps}"]
+               f"fps={fps}", f"zoompan=z='{z}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d=1:s={W}x{H}:fps={fps}", *tm]
     else:
         zf = float(style.get("zoom", {}).get("punch", 1.15)) if zoom == "punch" else scale
         s = max(W / sw, H / sh) * zf
         cw, ch = even(sw * s), even(sh * s)
-        vf += [f"scale={cw}:{ch}:flags=lanczos", f"crop={W}:{H}:{int((cw - W) * fx)}:{int((ch - H) * fy)}", f"fps={fps}"]
+        vf += [f"scale={cw}:{ch}:flags=lanczos", f"crop={W}:{H}:{int((cw - W) * fx)}:{int((ch - H) * fy)}", *tm, f"fps={fps}"]
     return vf
 
 

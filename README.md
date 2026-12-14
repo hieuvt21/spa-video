@@ -63,5 +63,6 @@ reference/        edit-json.md, quang-cao-my-pham.md
 
 ## Công nghệ
 ffmpeg · faster-whisper (phiên âm tại máy) · pillow-heif (ảnh iPhone) · HyperFrames 0.10.28 (HTML → video, telemetry tắt) · OpenCV 4.x · yt-dlp ·
+Video HEVC/H.265 và HDR của iPhone (HLG, Dolby Vision, PQ) được tự chuyển sang màu thường bằng bảng màu 3D tạo sẵn ·
 DeepFilterNet 0.5.6 (lọc tiếng máy xông, quạt, điều hoà – tuỳ chọn, mặc định có; tải từ GitHub chính thức, kiểm tra SHA256).
 Không gửi footage lên dịch vụ nào; mọi xử lý chạy trên máy (trừ tải video mẫu từ link và tải thư viện khi cài).

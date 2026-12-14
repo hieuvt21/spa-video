@@ -16,7 +16,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from common import AUDIO_EXT, BRAND, GOC, VIDEO_EXT, clip_work_dir, ffmpeg, fmt_t, list_media, probe, resolve
+from common import AUDIO_EXT, BRAND, GOC, VIDEO_EXT, clip_work_dir, expand_paths, ffmpeg, fmt_t, list_media, probe, resolve
 
 
 def glossary_prompt() -> str | None:
@@ -102,7 +102,7 @@ def main():
     ap.add_argument("--loc-on", choices=["nhe", "vua", "manh", "khong"], default=None,
                     help="lọc ồn trước khi phiên âm (mặc định: theo gợi ý của analyze.py)")
     a = ap.parse_args()
-    files = [resolve(f) for f in a.files] or list_media(resolve(a.folder) if a.folder else GOC, VIDEO_EXT | AUDIO_EXT,
+    files = expand_paths(a.files, VIDEO_EXT | AUDIO_EXT) or list_media(resolve(a.folder) if a.folder else GOC, VIDEO_EXT | AUDIO_EXT,
                                                              recursive=True)
     todo = []
     for f in files:

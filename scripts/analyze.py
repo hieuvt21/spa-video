@@ -18,7 +18,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageStat
 
 from common import (GOC, MEDIA_EXT, ROOT, WORK, clip_work_dir, ffmpeg, find_font, fmt_t, is_image, list_media, open_image,
-                    probe, resolve, run)
+                    probe, resolve, run, tonemap_vf, expand_paths)
 
 THUMB_LONG = 320  # cạnh dài của ảnh thu nhỏ
 PER_SHEET = 24
@@ -41,9 +41,10 @@ def silences(path: Path) -> list[list[float]]:
     return out
 
 
-def grab_frame(path: Path, t: float, dst: Path, portrait: bool) -> None:
+def grab_frame(path: Path, t: float, dst: Path, portrait: bool, tm: str | None = None) -> None:
     scale = f"scale=-2:{THUMB_LONG}" if portrait else f"scale={THUMB_LONG}:-2"
-    run([ffmpeg(), "-y", "-hide_banner", "-ss", f"{t:.3f}", "-i", path, "-frames:v", "1", "-vf", scale, "-q:v", "4", dst])
+    vf = f"{scale},{tm}" if tm else scale   # HDR: xem khung hình đúng màu như bản dựng
+    run([ffmpeg(), "-y", "-hide_banner", "-ss", f"{t:.3f}", "-i", path, "-frames:v", "1", "-vf", vf, "-q:v", "4", dst])
 
 
 def frame_scores(img: Image.Image) -> dict:
@@ -153,7 +154,7 @@ def analyze(path: Path, n_max: int, do_scenes: bool, force: bool = False) -> dic
     for i in range(n):
         t = min(dur - 0.05, step * (i + 0.5))
         dst = fdir / f"f_{i:03d}.jpg"
-        grab_frame(path, t, dst, portrait)
+        grab_frame(path, t, dst, portrait, tonemap_vf(info))
         if dst.exists():
             frames.append((round(t, 2), dst, frame_scores(Image.open(dst))))
     info["frames"] = [{"t": t, "file": str(p), **sc} for t, p, sc in frames]
@@ -179,7 +180,7 @@ def main():
     ap.add_argument("--no-scenes", action="store_true", help="bỏ dò đổi cảnh (nhanh hơn)")
     ap.add_argument("--force", action="store_true", help="phân tích lại dù đã có kết quả")
     a = ap.parse_args()
-    files = [resolve(f) for f in a.files] or list_media(resolve(a.folder) if a.folder else GOC, MEDIA_EXT, recursive=True)
+    files = expand_paths(a.files, MEDIA_EXT) or list_media(resolve(a.folder) if a.folder else GOC, MEDIA_EXT, recursive=True)
     if not files:
         print("Không có video hay ảnh nào để phân tích.")
         return
@@ -202,7 +203,9 @@ def main():
         sc = info["scene_changes"]
         mat = info.get("mat_nguoi") or {}
         print(f"   {info['duration']:.1f}s  {info.get('width')}x{info.get('height')} ({info.get('orientation')})  "
-              f"{info.get('fps')}fps  audio={'có' if info['has_audio'] else 'không'}  "
+              f"{info.get('fps')}fps  {info.get('codec', '')}"
+              + (f" HDR-{info['hdr']} (tự chuyển sang màu thường khi dựng)" if info.get("hdr") else "")
+              + f"  audio={'có' if info['has_audio'] else 'không'}  "
               f"đổi cảnh={len(sc) if sc is not None else '-'}  khoảng lặng={len(info['silences'])}"
               + (f"  mặt người: {mat['so_khung_co_mat']} khung, focus ({mat.get('focus_x')},{mat.get('focus_y')})"
                  if mat.get("so_khung_co_mat") else "")
@@ -211,7 +214,7 @@ def main():
                  if info.get("on_nen_db") is not None else ""))
         for s in info["sheets"]:
             print(f"   ảnh lưới: {s}")
-        summary.append({k: info[k] for k in ("file", "duration", "width", "height", "orientation", "fps", "has_audio",
+        summary.append({k: info[k] for k in ("file", "duration", "width", "height", "orientation", "fps", "codec", "hdr", "has_audio",
                                               "scene_changes", "silences", "mat_nguoi", "on_nen_db", "goi_y_loc_on",
                                               "sheets", "work_dir") if k in info})
     if images:

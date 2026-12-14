@@ -60,6 +60,8 @@ python "<P>/scripts/highlights.py" <thư-mục-nhóm>      # SAU transcribe: ch�
   `"denoise": "<muc>"` cho clip đó (nhiều clip cùng ồn → đặt ở mục chung) và nêu trong bản tóm tắt ("Lọc ồn: vừa – có tiếng máy xông").
   transcribe.py tự phiên âm trên bản đã lọc. Nghe thử: `python "<P>/scripts/denoise.py" <clip> --nghe 5 10` (đưa người dùng 2 file trước/sau).
   Giọng nghe "khô/méo" → hạ mức (`manh` → `vua` → `nhe`). Lọc ồn không xử lý được tiếng người khác nói chen.
+- Clip có `HDR-HLG`/`HDR-PQ` (iPhone quay HDR): plugin tự chuyển sang màu thường khi phân tích và dựng – không cần làm gì;
+  ghi một dòng trong bản tóm tắt ("Video HDR – đã tự chuyển màu") và nhắc mẹo tắt Video HDR trên iPhone (một lần).
 - Footage ngang nhưng xuất dọc: dùng `mat_nguoi.focus_x/focus_y` gợi ý để giữ mặt/sản phẩm trong khung.
 - Nhạc đã chọn + phong cách nhịp nhanh → `python "<P>/scripts/beats.py" <file-nhạc>` và đặt điểm cắt gần phách.
 

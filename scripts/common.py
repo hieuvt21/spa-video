@@ -154,7 +154,52 @@ def probe(path: Path) -> dict:
         fps = float(num) / float(den) if float(den) else 0
         out.update(width=w, height=h, rotation=rot, fps=round(fps, 3), codec=v.get("codec_name"),
                    orientation="doc" if h > w else ("ngang" if w > h else "vuong"))
+        trc = v.get("color_transfer")
+        if trc in HDR_TRC:   # iPhone quay HDR (HLG / Dolby Vision) hoặc PQ -> cần chuyển sang màu thường khi dựng
+            out["hdr"] = HDR_TRC[trc]
+            out["color"] = {"trc": trc, "prim": v.get("color_primaries") or "bt2020",
+                            "matrix": v.get("color_space") or "bt2020nc"}
     return out
+
+
+HDR_TRC = {"arib-std-b67": "HLG", "smpte2084": "PQ"}
+
+
+LUT_VER = 1
+
+
+def hdr_lut(trc: str) -> Path:
+    """Bảng màu 3D (64³) chuyển HDR (HLG/PQ, BT.2020) -> SDR BT.709, tạo một lần rồi dùng lại.
+    Tính bằng zscale + tonemap mobius ở 100 nit (giữ màu da & tương phản gần bản gốc nhất – đã so với hable/reinhard);
+    áp bằng lut3d nhanh ~10 lần so với chạy zscale trên từng khung."""
+    import numpy as np
+    d = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "spa-video" / "lut"
+    d.mkdir(parents=True, exist_ok=True)
+    out = d / f"{trc}_sdr_v{LUT_VER}.cube"
+    if out.exists():
+        return out
+    raw = d / f"_{trc}.raw"
+    run([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "haldclutsrc=level=8", "-frames:v", "1",
+         "-vf", f"format=gbrpf32le,setparams=color_primaries=bt2020:color_trc={trc}:colorspace=gbr:range=pc,"
+                "zscale=t=linear:npl=100,zscale=p=bt709,tonemap=tonemap=mobius:desat=0,zscale=t=bt709:r=pc,format=rgb48le",
+         "-f", "rawvideo", raw])
+    a = np.fromfile(raw, dtype="<u2").reshape(-1, 3) / 65535.0
+    raw.unlink()
+    tmp = out.with_suffix(".tmp")
+    tmp.write_text("LUT_3D_SIZE 64\n" + "\n".join(f"{r:.5f} {g:.5f} {b:.5f}" for r, g, b in a) + "\n", encoding="ascii")
+    tmp.replace(out)
+    return out
+
+
+def tonemap_vf(info: dict) -> str | None:
+    """Bộ lọc chuyển video HDR sang màu thường (SDR) – tránh video bị nhạt, xám khi đăng. Không phụ thuộc thông tin màu
+    trong luồng nên đặt được ở bất kỳ đâu (nên đặt sau bước thu nhỏ khung để nhanh)."""
+    if not info.get("hdr"):
+        return None
+    lut = hdr_lut((info.get("color") or {}).get("trc", "arib-std-b67")).as_posix().replace(":", "\\:")
+    return (f"scale=in_color_matrix=bt2020:in_range=tv:out_range=pc,format=gbrp16le,"
+            f"lut3d=file='{lut}':interp=tetrahedral,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,"
+            "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv")
 
 
 def list_media(folder: Path, exts: set, recursive: bool = False) -> list[Path]:
@@ -162,6 +207,15 @@ def list_media(folder: Path, exts: set, recursive: bool = False) -> list[Path]:
         return []
     it = folder.rglob("*") if recursive else folder.iterdir()
     return sorted(p for p in it if p.is_file() and p.suffix.lower() in exts)
+
+
+def expand_paths(items: list, exts: set) -> list[Path]:
+    """Đối số dòng lệnh: file giữ nguyên, thư mục -> mọi file có đuôi trong exts (kể cả thư mục con)."""
+    out = []
+    for x in items:
+        p = resolve(x)
+        out += list_media(p, exts, recursive=True) if p.is_dir() else [p]
+    return out
 
 
 def file_key(path: Path) -> str:

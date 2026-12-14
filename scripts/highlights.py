@@ -24,17 +24,19 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from common import GOC, ROOT, VIDEO_EXT, WORK, clip_work_dir, ffmpeg, find_font, fmt_t, list_media, probe, resolve, run
+from common import (GOC, ROOT, VIDEO_EXT, WORK, clip_work_dir, ffmpeg, find_font, fmt_t, list_media, probe, resolve, run,
+                    tonemap_vf)
 
 SAMPLE_FPS = 4
 SMALL = 240          # cạnh ngắn của ảnh dùng để đo
-METRIC_VER = 1
+METRIC_VER = 2       # 2: video HDR được chuyển màu trước khi đo
 
 
 # ---------- đo số liệu thô ----------
-def _decode_gray(path: Path, w: int, h: int) -> np.ndarray:
+def _decode_gray(path: Path, w: int, h: int, tm: str | None = None) -> np.ndarray:
+    vf = f"fps={SAMPLE_FPS},scale={w}:{h}," + (f"{tm}," if tm else "") + "format=gray"
     r = subprocess.run([ffmpeg(), "-hide_banner", "-loglevel", "error", "-i", str(path), "-an",
-                        "-vf", f"fps={SAMPLE_FPS},scale={w}:{h},format=gray", "-f", "rawvideo", "-"],
+                        "-vf", vf, "-f", "rawvideo", "-"],
                        capture_output=True)
     buf = np.frombuffer(r.stdout, dtype=np.uint8)
     n = buf.size // (w * h)
@@ -83,7 +85,7 @@ def measure(path: Path, force: bool = False) -> dict:
         h, w = SMALL, int(round(SMALL * W / H / 2)) * 2
     else:
         w, h = SMALL, int(round(SMALL * H / W / 2)) * 2
-    frames = _decode_gray(path, w, h)
+    frames = _decode_gray(path, w, h, tonemap_vf(info))
     try:
         import cv2
         det = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
@@ -269,8 +271,9 @@ def make_sheet(items: list, dst: Path) -> None:
     for i, it in enumerate(items):
         p = tmp / f"{i:02d}.jpg"
         t = (it["in"] + it["out"]) / 2
+        tm = tonemap_vf(probe(Path(it["file"])))
         run([ffmpeg(), "-y", "-hide_banner", "-ss", f"{t:.2f}", "-i", it["file"], "-frames:v", "1",
-             "-vf", "scale=300:300:force_original_aspect_ratio=decrease", "-q:v", "4", p])
+             "-vf", "scale=300:300:force_original_aspect_ratio=decrease:force_divisible_by=2" + (f",{tm}" if tm else ""), "-q:v", "4", p])
         if p.exists():
             thumbs.append((it, Image.open(p).convert("RGB")))
     if not thumbs:

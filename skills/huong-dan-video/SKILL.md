@@ -76,6 +76,8 @@ Ngoài lệnh, có thể nói tự nhiên: "dựng video peel da cho TikTok 30 g
 - `quay` → mẹo quay để AI dựng tốt: quay dọc 9:16; giữ máy chắc/tripod (cảnh rung bị chấm điểm thấp); đủ sáng;
   mỗi cảnh 3–10s; nói rõ, gần mic, tắt máy xông/quạt nếu được (có lọc ồn nhưng nguồn sạch vẫn tốt hơn); quay cận
   sản phẩm/texture/tay thao tác; cảnh trước–sau cùng góc, cùng ánh sáng; xin đồng ý khi quay mặt khách.
+  iPhone: nên tắt Cài đặt → Camera → Quay video → "Video HDR" (plugin vẫn tự chuyển màu video HDR nhưng quay thường sẽ đẹp và
+  dựng nhanh hơn). Video HEVC/H.265 dùng bình thường.
   Chụp ảnh: chụp dọc, chụp thêm vài ảnh cận chi tiết (da, texture, sản phẩm), để khoảng trống quanh chủ thể (để zoom/trượt).
 - `loi` → xử lý sự cố: hook báo thiếu công cụ → `/cai-dat-video`; "đồ hoạ: dùng chữ thường" → HyperFrames lỗi, video
   vẫn dùng được, chạy lại `/cai-dat-video`; phụ đề sai tên riêng → `/brand-video thuat-ngu`; tiếng ồn → lọc ồn trong
