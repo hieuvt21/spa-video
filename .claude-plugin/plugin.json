@@ -1,6 +1,6 @@
 {
   "name": "spa-video",
-  "version": "0.6.2",
-  "description": "D???ng video ng???n cho Spa / l??m ?????p / m??? ph???m t??? footage t??? quay: ph??? ????? ti???ng Vi???t, nh???c, phong c??ch edit, ????? ho??? HyperFrames, xu???t cho TikTok v?? Facebook.",
+  "version": "0.7.0",
+  "description": "Dựng video ngắn cho Spa / làm đẹp / mỹ phẩm từ footage tự quay: phụ đề tiếng Việt, giọng đọc tiếng Việt, nhạc, phong cách edit, đồ hoạ HyperFrames, xuất cho TikTok và Facebook.",
   "keywords": ["video", "ffmpeg", "hyperframes", "spa", "tiktok", "facebook", "vietnamese"]
 }

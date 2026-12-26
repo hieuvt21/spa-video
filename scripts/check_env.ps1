@@ -29,6 +29,7 @@ else {
     }
     # đã cài lọc ồn nhưng file bị mất
     if ($m.deepfilternet -and -not (Test-Path (Join-Path $env:LOCALAPPDATA "spa-video\bin\deep-filter.exe"))) { $miss += "DeepFilterNet (lọc ồn)" }
+    if ($m.giong_doc -and -not (Test-Path (Join-Path $m.giong_doc "moi-truong\Scripts\python.exe"))) { $miss += "giọng đọc Trúc Ly (lồng tiếng)" }
     if ($m.loi) { $prevErr = @($m.loi) }
 }
 

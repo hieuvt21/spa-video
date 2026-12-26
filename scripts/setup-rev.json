@@ -1,9 +1,10 @@
 {
   "_ghi_chu": "Tăng 'rev' MỖI KHI setup.ps1 cài thêm/đổi công cụ, và thêm một dòng vào 'lich_su'. Máy nào đã cài với rev thấp hơn sẽ được hook nhắc chạy lại /cai-dat-video. Sửa script Python/skill thông thường thì KHÔNG cần tăng.",
-  "rev": 3,
+  "rev": 4,
   "lich_su": {
     "1": "Bản đầu: ffmpeg, Python + thư viện, Node.js, HyperFrames",
     "2": "Thêm lọc ồn DeepFilterNet; chuyển OpenCV về bản 4.x (giữ nhận diện khuôn mặt)",
-    "3": "Thêm dựng video từ ảnh: đọc ảnh HEIC của iPhone (pillow-heif)"
+    "3": "Thêm dựng video từ ảnh: đọc ảnh HEIC của iPhone (pillow-heif)",
+    "4": "Thêm giọng đọc tiếng Việt Trúc Ly để lồng tiếng cho video (tuỳ chọn, ~1.4GB)"
   }
 }

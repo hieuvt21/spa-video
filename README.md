@@ -1,6 +1,6 @@
 # spa-video – plugin Claude Code dựng video Spa / làm đẹp / mỹ phẩm
 
-Dựng video ngắn hoàn chỉnh từ footage tự quay: cắt ghép theo lời nói, phụ đề tiếng Việt, nhạc nền tự giảm khi nói,
+Dựng video ngắn hoàn chỉnh từ footage tự quay: cắt ghép theo lời nói, phụ đề tiếng Việt, giọng đọc tiếng Việt, nhạc nền tự giảm khi nói,
 chỉnh màu theo phong cách, đồ hoạ động (HyperFrames), xuất chuẩn cho **TikTok / Reels / Shorts (9:16)** và **Facebook (4:5)**.
 Chỉ hỗ trợ Windows.
 
@@ -25,7 +25,7 @@ vào `lich_su` – máy đã cài với `rev` cũ sẽ được nhắc cài lạ
 ## Lệnh
 | Lệnh | Việc |
 |---|---|
-| `/edit-video` | Dựng video: chọn **Tự động** (chọn phong cách: AI phân tích footage rồi chọn/tạo phong cách hợp nhất, hoặc bạn tự chọn; bạn duyệt bản tóm tắt rồi render) hoặc **Thủ công** (chọn phong cách, thời lượng, nhạc, phụ đề, duyệt hook / bảng cảnh / bản nháp). Chọn nền tảng xuất trước. `/edit-video sua <ten>` để sửa video đã dựng. Không có video, chỉ có **ảnh** → vẫn dựng được (zoom/trượt ảnh, nền mờ, trước/sau, lời từ file tự thu âm nếu có). |
+| `/edit-video` | Dựng video: chọn **Tự động** (chọn phong cách: AI phân tích footage rồi chọn/tạo phong cách hợp nhất, hoặc bạn tự chọn; bạn duyệt bản tóm tắt rồi render) hoặc **Thủ công** (chọn phong cách, thời lượng, nhạc, phụ đề, duyệt hook / bảng cảnh / bản nháp). Chọn nền tảng xuất trước. `/edit-video sua <ten>` để sửa video đã dựng. Không có video, chỉ có **ảnh** → vẫn dựng được (zoom/trượt ảnh, nền mờ, trước/sau, lời bằng giọng đọc Trúc Ly hoặc file tự thu âm). `/edit-video long-tieng <video>` lồng giọng đọc cho video đã có. |
 | `/phong-cach-video` | Tạo phong cách riêng từ video mẫu (file trong `video-mau` hoặc link). Kết quả phân tích được nhớ, không phân tích lại. `danh-sach`, `xem`, `sua` (kể cả phong cách có sẵn), `thu`, `xoa`. |
 | `/xu-huong-video` | Tìm các kiểu edit video đang hot (TikTok, Reels, Facebook), tổng hợp, hỏi chọn rồi thêm thành phong cách mới. |
 | `/brand-video` | Xem / sửa thương hiệu: tên, hotline, địa chỉ, màu, font, logo (xoá nền, lấy màu từ logo), từ điển thuật ngữ, khôi phục bản cũ. |
@@ -34,6 +34,12 @@ vào `lich_su` – máy đã cài với `rev` cũ sẽ được nhắc cài lạ
 
 Khi dựng, plugin **chấm điểm từng giây** footage (độ nét, rung, sáng, có thao tác, có mặt, có lời) để tìm đoạn nổi bật
 và loại đoạn mờ/rung/tối trước khi AI chọn cảnh.
+
+## Lồng tiếng
+Giọng mặc định là **Trúc Ly** (nữ miền Bắc), dùng cho mọi video cần lời mà không có người nói; phim nhiều nhân vật thì mỗi vai một giọng.
+Mỗi câu được đọc nhiều bản, máy nghe lại để bắt chữ sai, chọn bản đúng nhất, đặt đúng giây rồi hạ nhạc khi có lời. Hình và bản gốc giữ nguyên.
+Nguyên tắc đầy đủ (video nào cần lồng, cách viết lời, chữ khó, mức trộn, quyền dùng): [reference/long-tieng.md](reference/long-tieng.md).
+Bộ giọng là phần cài thêm tuỳ chọn trong `/cai-dat-video` (~1,4GB ổ đĩa), chạy ngay trên máy.
 
 ## Thư mục dự án (mỗi máy tự quản lý)
 ```
@@ -44,7 +50,7 @@ video-claude/
 ├─ nhac-nen/      nhạc có bản quyền, tên theo mood: nhe-nhang_*, soi-dong_*, sang-trong_*, vui-tuoi_*
 ├─ brand/         brand.yaml (tên, hotline, màu, font), logo.png, fonts/, thuat-ngu.txt
 ├─ phong-cach/    phong cách tự tạo + _phan-tich/ (kết quả phân tích video mẫu)
-└─ .work/         bộ nhớ tạm (xoá thoải mái)
+└─ .work/         bộ nhớ tạm (xoá thoải mái, trừ .work/giong-doc nếu có: đó là bộ giọng đọc)
 ```
 
 ## Phong cách có sẵn
@@ -55,14 +61,14 @@ video-claude/
 .claude-plugin/   plugin.json, marketplace.json
 skills/           edit-video, phong-cach-video, cai-dat-video
 hooks/            kiểm tra máy khi mở phiên (không tự cài gì)
-scripts/          analyze, transcribe, highlights, denoise, render, graphics, qa, style_lab, brand, beats, thumbnail, overview, setup.ps1 ...
+scripts/          analyze, transcribe, highlights, denoise, render, voice (lồng tiếng), graphics, qa, style_lab, brand, beats, thumbnail, overview, setup.ps1 ...
 styles/           phong cách có sẵn (YAML)
 hyperframes/blocks/  khối đồ hoạ: title, tag, price, lower-third, step, before-after, cta, end-card
-reference/        edit-json.md, quang-cao-my-pham.md
+reference/        edit-json.md, long-tieng.md, style-yaml.md, quang-cao-my-pham.md
 ```
 
 ## Công nghệ
-ffmpeg · faster-whisper (phiên âm tại máy) · pillow-heif (ảnh iPhone) · HyperFrames 0.10.28 (HTML → video, telemetry tắt) · OpenCV 4.x · yt-dlp ·
+ffmpeg · faster-whisper (phiên âm tại máy) · VieNeu-TTS v3 Turbo (giọng đọc tiếng Việt tại máy, Apache-2.0, gói `vieneu` 3.9.1, tuỳ chọn) · pillow-heif (ảnh iPhone) · HyperFrames 0.10.28 (HTML → video, telemetry tắt) · OpenCV 4.x · yt-dlp ·
 Video HEVC/H.265 và HDR của iPhone (HLG, Dolby Vision, PQ) được tự chuyển sang màu thường bằng bảng màu 3D tạo sẵn ·
 DeepFilterNet 0.5.6 (lọc tiếng máy xông, quạt, điều hoà – tuỳ chọn, mặc định có; tải từ GitHub chính thức, kiểm tra SHA256).
 Không gửi footage lên dịch vụ nào; mọi xử lý chạy trên máy (trừ tải video mẫu từ link và tải thư viện khi cài).

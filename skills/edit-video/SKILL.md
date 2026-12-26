@@ -1,7 +1,7 @@
 ---
 name: edit-video
-description: Dựng video ngắn hoàn chỉnh cho Spa / làm đẹp / mỹ phẩm từ footage tự quay hoặc từ ẢNH (video-goc) – chế độ Tự động hoặc Thủ công, phụ đề tiếng Việt, nhạc, phong cách, đồ hoạ HyperFrames, xuất cho TikTok/Reels và Facebook. Dùng khi người dùng gõ /edit-video hoặc muốn edit, dựng, cắt ghép video từ footage.
-argument-hint: "[tu-dong|thu-cong|sua <ten>] [nen-tang] [phong-cach]"
+description: Dựng video ngắn hoàn chỉnh cho Spa / làm đẹp / mỹ phẩm từ footage tự quay hoặc từ ẢNH (video-goc) – chế độ Tự động hoặc Thủ công, phụ đề tiếng Việt, giọng đọc tiếng Việt (Trúc Ly), nhạc, phong cách, đồ hoạ HyperFrames, xuất cho TikTok/Reels và Facebook. Cũng dùng để lồng tiếng cho video đã có. Dùng khi người dùng gõ /edit-video, muốn edit, dựng, cắt ghép video từ footage, hoặc muốn lồng tiếng, lồng giọng, thêm giọng đọc, thuyết minh cho video.
+argument-hint: "[tu-dong|thu-cong|sua <ten>|long-tieng <video>] [nen-tang] [phong-cach]"
 ---
 
 # /edit-video – dựng video Spa
@@ -17,7 +17,7 @@ Luôn trả lời bằng **tiếng Việt**, ngắn gọn, dễ hiểu với ng�
 - Brand chưa điền → nhắc **một lần** (không chặn): gõ `/brand-video` để điền tên, hotline, logo, màu.
 
 **Đối số** (bỏ qua câu hỏi tương ứng nếu đã có): `tu-dong` / `thu-cong`; nền tảng `tiktok`, `facebook`, `ca-hai`, `vuong`, `ngang`;
-tên phong cách; `sua <ten>` = sửa video đã dựng (xem mục 6).
+tên phong cách; `sua <ten>` = sửa video đã dựng (xem mục 6); `long-tieng <video|thư mục>` = lồng giọng đọc cho video đã xuất (xem mục 7, bỏ qua menu).
 
 ## 1. Menu đầu tiên – một hộp AskUserQuestion
 Hỏi trong **một** lần gọi (bỏ câu đã có đối số / câu thừa):
@@ -25,10 +25,12 @@ Hỏi trong **một** lần gọi (bỏ câu đã có đối số / câu thừa)
 2. **Nền tảng** (header "Xuất cho", multiSelect): `TikTok / Reels / Shorts – dọc 9:16 (Recommended)` · `Facebook bảng tin – 4:5` · `Vuông 1:1` · `Ngang 16:9 (YouTube)`.
    Chỉ render đúng các nền tảng được chọn. Map: tiktok, facebook-feed, vuong, ngang.
 3. **Footage** (chỉ khi có >1 nhóm): tối đa 4 nhóm, ưu tiên nhóm **chưa xuất**; mô tả = số video/ảnh + tổng giây. Nhóm khác: gõ ở "Other".
-4. **Âm thanh** (CHỈ khi nhóm footage là ảnh – `loai` = `anh` trong overview – VÀ nhóm có file thu âm, `so_thu_am` > 0; header "Âm thanh"):
-   `Dùng file thu âm làm lời (Recommended)` – phụ đề theo lời · `Chỉ nhạc + chữ`. Nhóm ảnh không có file thu âm → mặc định
-   nhạc + chữ, không hỏi (nhắc một câu: muốn có lời thì thu âm bằng điện thoại, để file vào thư mục ảnh). Xem mục 2b.
-   Plugin không dùng giọng đọc AI (giọng máy không tự nhiên) – không đề xuất.
+4. **Lời đọc** (CHỈ khi footage không có người nói: nhóm ảnh – `loai` = `anh` trong overview – hoặc cảnh quay không lời; header "Lời đọc"):
+   `Giọng đọc Trúc Ly (Recommended)` – viết lời, máy đọc giọng nữ miền Bắc, có phụ đề · `Chỉ nhạc + chữ`.
+   Nhóm có file thu âm (`so_thu_am` > 0) → thêm `Dùng file thu âm làm lời (Recommended)` lên đầu (giọng thật luôn được ưu tiên).
+   Chưa biết footage có lời hay không → hỏi sau mục 2. Footage có người nói → giữ tiếng gốc, không hỏi.
+   Máy chưa cài giọng đọc (`voice.py kiem-tra`) → vẫn đưa lựa chọn, nói rõ cần cài một lần bằng `/cai-dat-video`; người dùng chưa muốn cài thì làm nhạc + chữ.
+   Nguyên tắc lồng tiếng: `<P>/reference/long-tieng.md` (đọc trước khi viết lời).
 
 Tên video (`<ten>`): slug không dấu từ tên nhóm footage (vd `peel-da-thang-12`).
 
@@ -80,6 +82,7 @@ python "<P>/scripts/highlights.py" <thư-mục-nhóm>      # SAU transcribe: ch�
     `"transition": "wipeleft"` (vuốt chuyển) + nhãn TRƯỚC / SAU. Ảnh trước/sau phải cùng góc chụp – không cùng thì báo người dùng.
   - Chuyển cảnh giữa ảnh: `fade`/`smoothleft`/`wipeleft`/`zoomin` (xfade) hoặc `cut` theo phách nhạc (`beats.py`).
 - **Âm thanh** (theo câu hỏi 4 ở menu):
+  - *Giọng đọc Trúc Ly*: làm theo mục 2c.
   - *File thu âm*: chạy `transcribe.py <file-thu-âm>` (có lọc ồn như video) → đọc transcript, sửa chính tả
     → `"voiceover": {"file": ..., "start": 0.2}` (thêm `"denoise": "vua"` nếu ồn; `in`/`out` để bỏ khoảng lặng/câu vấp đầu-cuối).
     Chia `duration` ảnh theo mốc từng câu trong transcript để mỗi câu rơi vào ảnh minh hoạ đúng ý; tổng thời lượng ảnh ≥ lời + 0.5s.
@@ -87,6 +90,15 @@ python "<P>/scripts/highlights.py" <thư-mục-nhóm>      # SAU transcribe: ch�
     không quá 3–4 khối chữ trong 15s.
   - Luôn có nhạc nền (nhạc tự giảm khi có lời).
 - Ảnh xen video: dùng chung `clips`; cảnh video vẫn chọn theo highlights như mục 2.
+
+## 2c. Giọng đọc Trúc Ly (video không có người nói)
+Đọc `<P>/reference/long-tieng.md` trước. Tóm tắt:
+1. Xếp cảnh và chữ trên màn hình trước, rồi viết `.work/projects/<ten>/loi.txt`: mỗi nhịp một mốc `[giây]` trùng lúc chữ hoặc hình đó hiện.
+   Lời thành câu dễ nghe, không đọc y nguyên chữ trên hình, không thêm ý mới về y khoa; lời chiếm khoảng 40–70% thời lượng.
+2. `voice.py soat <loi.txt>` → sửa hết câu dài quá và chữ khó. Bản tóm tắt để duyệt (3A) hoặc bảng cảnh (3B) phải có cột lời đọc.
+3. Được duyệt → `voice.py lam <loi.txt>` (chạy nền). Xử lý các nhịp máy báo cần xem (mục 7 của tài liệu).
+4. `edit.json`: `"voiceover": {"file": ".work/projects/<ten>/loi.wav", "start": 0}`; chỉnh độ dài cảnh theo giây thật trong
+   `giong-doc/lich.json`. Phụ đề và việc hạ nhạc tự chạy. Không đặt `denoise` cho giọng này.
 
 ## 3A. Chế độ TỰ ĐỘNG
 0. **Phong cách**:
@@ -112,7 +124,7 @@ python "<P>/scripts/highlights.py" <thư-mục-nhóm>      # SAU transcribe: ch�
    ```
    ## Bản dựng đề xuất: <ten>
    - Phong cách: <ten> (<điểm>/10) – vì <lý do ngắn>; đã cân nhắc: <ten2> (<điểm>), <ten3> (<điểm>)
-   - Xuất: TikTok 9:16 (+ Facebook 4:5) · thời lượng ~XXs · nhạc: <file> (vì ...) · phụ đề: <kiểu>
+   - Xuất: TikTok 9:16 (+ Facebook 4:5) · thời lượng ~XXs · nhạc: <file> (vì ...) · phụ đề: <kiểu> · lời: <giọng đọc Trúc Ly | tiếng gốc | file thu âm | không>
    - Hook 3s đầu: "<chữ trên màn hình>" + cảnh <mô tả>
    | # | Thời điểm | Cảnh (clip, giây gốc) | Nội dung / lời nói | Đồ hoạ |
    - Đã bỏ: <câu vấp / cảnh mờ ...>
@@ -161,10 +173,20 @@ python "<P>/scripts/qa.py"                                         # kiểm tra 
 Đọc `.work/projects/<ten>/edit.json` (hoặc `video-sua/<ten>/ban-dung.json`), hỏi cần sửa gì (nếu chưa nói),
 sửa, hiện phần thay đổi, render lại đúng nền tảng cần, QA, cập nhật bàn giao.
 
+## 7. Lồng tiếng cho video đã xuất: `/edit-video long-tieng <video|thư mục>`
+Làm theo `<P>/reference/long-tieng.md`:
+1. Xem từng video (ảnh lưới + chữ trên hình; có `ban-dung.json`/mã nguồn thì lấy mốc giây từ đó). Thư mục nhiều video → tự chọn video cần lồng
+   theo bảng "Video nào cần lồng", báo người dùng video nào bỏ qua và vì sao.
+2. Viết `loi.txt` cho mỗi video (có `= hinh <video>`), `voice.py soat`, rồi `voice.py lam` (truyền chung nhiều file, chạy nền).
+3. Xem `giong-doc/luoi.png` của từng video: lời đúng cảnh, đúng người nói. Sửa các nhịp máy báo, chạy lại (chỉ câu đổi mới đọc lại).
+4. Bản có giọng nằm trong `co-giong-doc/` cạnh video gốc; bản gốc giữ nguyên. Video có người nói sẵn thì không lồng đè.
+
 ## Quy tắc
 - **Không bao giờ** sửa/xoá file trong `video-goc`, `video-mau`, `nhac-nen`, `brand` (brand chỉ sửa qua `/brand-video`; phong cách qua `/phong-cach-video sua`).
 - Rà nội dung theo `<P>/reference/quang-cao-my-pham.md`; cảnh báo ở bản tóm tắt, không tự ý giữ câu rủi ro.
 - Khách lộ mặt: hỏi đã có đồng ý chưa (một lần, trong bản tóm tắt).
+- Giọng đọc mặc định là **Trúc Ly**, dùng cho mọi video cần lời mà không có người nói; phim nhiều nhân vật thì mỗi vai một giọng.
+  Không nhân bản giọng người thật khi chưa có đồng ý. Khi giao, nhắc một lần việc gắn nhãn nội dung AI.
 - Thời gian clip (`in`/`out`) theo file gốc; thời gian `graphics`/`texts` theo video thành phẩm (dựa vào `--plan`).
 - Video 9:16 là chuẩn; khi xuất thêm 4:5 dùng cùng edit.json (render tự cắt khung theo `focus_x/focus_y`).
   Cảnh chỉ hợp 1 nền tảng: `"only": ["tiktok"]`.

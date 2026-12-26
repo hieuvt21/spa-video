@@ -1,7 +1,7 @@
 ---
 name: huong-dan-video
 description: Hiển thị hướng dẫn sử dụng plugin spa-video – danh sách mọi lệnh (dựng video, sửa video, phong cách, brand, cài đặt), cách dùng thư mục dự án, mẹo quay footage và trạng thái hiện tại của dự án. Dùng khi người dùng gõ /huong-dan-video, hỏi "plugin dùng thế nào", "có những lệnh gì", "làm sao để đổi brand/phong cách".
-argument-hint: "[chủ đề: lenh | dung-video | phong-cach | brand | thu-muc | quay | loi]"
+argument-hint: "[chủ đề: lenh | dung-video | tu-anh | long-tieng | phong-cach | brand | thu-muc | quay | loi]"
 ---
 
 # /huong-dan-video – hướng dẫn plugin spa-video
@@ -15,7 +15,7 @@ Trả lời bằng tiếng Việt, trình bày gọn bằng bảng/markdown. `P`
 2. In **bảng lệnh** dưới đây (nguyên văn, có thể rút gọn mô tả), rồi 2–4 dòng **"Trạng thái dự án"** từ overview
    (số nhóm footage chưa xuất, nhạc, brand đã điền chưa/logo, số phong cách tự tạo) kèm **gợi ý việc nên làm tiếp**
    (vd brand chưa điền → `/brand-video`; nhac-nen trống → thêm nhạc; có footage chưa xuất → `/edit-video`).
-3. Kết thúc bằng một dòng: "Xem chi tiết: `/huong-dan-video <chủ đề>` – lenh, dung-video, tu-anh, phong-cach, brand, thu-muc, quay, loi".
+3. Kết thúc bằng một dòng: "Xem chi tiết: `/huong-dan-video <chủ đề>` – lenh, dung-video, tu-anh, long-tieng, phong-cach, brand, thu-muc, quay, loi".
 
 ### Bảng lệnh
 | Lệnh | Việc |
@@ -23,7 +23,8 @@ Trả lời bằng tiếng Việt, trình bày gọn bằng bảng/markdown. `P`
 | `/edit-video` | Dựng video mới. Hỏi: Tự động / Thủ công, nền tảng (TikTok 9:16, Facebook 4:5…), nhóm footage |
 | `/edit-video tu-dong tiktok` | Dựng tự động cho TikTok, bỏ qua menu (đối số: `tu-dong`/`thu-cong`, `tiktok`/`facebook`/`ca-hai`/`vuong`/`ngang`, tên phong cách) |
 | `/edit-video sua <ten>` | Sửa video đã dựng: đổi cảnh, chữ, nhạc, phong cách… rồi xuất lại |
-| `/edit-video` (thư mục chỉ có ảnh) | Dựng video từ ảnh: chuyển động zoom/trượt, chữ, nhạc, lời từ file tự thu âm (nếu có) |
+| `/edit-video` (thư mục chỉ có ảnh) | Dựng video từ ảnh: chuyển động zoom/trượt, chữ, nhạc, lời bằng giọng đọc Trúc Ly hoặc file tự thu âm |
+| `/edit-video long-tieng <video>` | Lồng giọng đọc Trúc Ly cho video đã có (một video hoặc cả thư mục), giữ nguyên hình và bản gốc |
 | `/phong-cach-video` | Tạo phong cách mới từ video mẫu (file trong `video-mau` hoặc dán link) |
 | `/phong-cach-video danh-sach` | Xem các phong cách và video mẫu đã phân tích |
 | `/phong-cach-video xem <ten>` | Xem chi tiết một phong cách |
@@ -41,7 +42,7 @@ Trả lời bằng tiếng Việt, trình bày gọn bằng bảng/markdown. `P`
 | `/cai-dat-video` | Cài / kiểm tra công cụ trên máy (máy mới, hoặc khi báo thiếu) |
 | `/huong-dan-video` | Hướng dẫn này |
 
-Ngoài lệnh, có thể nói tự nhiên: "dựng video peel da cho TikTok 30 giây", "làm video giống link này", "đổi logo sang góc phải".
+Ngoài lệnh, có thể nói tự nhiên: "dựng video peel da cho TikTok 30 giây", "làm video giống link này", "đổi logo sang góc phải", "lồng giọng cho video này".
 
 ## Có đối số → chỉ in phần tương ứng (ngắn gọn)
 - `lenh` → bảng lệnh.
@@ -57,11 +58,18 @@ Ngoài lệnh, có thể nói tự nhiên: "dựng video peel da cho TikTok 30 g
 - `tu-anh` → dựng video khi không có video gốc, chỉ có ảnh:
   1. Bỏ ảnh (jpg, png, heic của iPhone, webp) vào một thư mục con của `video-goc`, vd `video-goc/khuyen-mai-t12/`. Video 15–30s
      cần ~8–15 ảnh, rộng ≥ 1080px, nét, đủ sáng. Có file thu âm giọng (.m4a/.mp3) thì để chung thư mục.
-  2. `/edit-video` → chọn thư mục đó. Có file thu âm → hỏi dùng làm lời hay chỉ nhạc + chữ; không có → nhạc + chữ.
+  2. `/edit-video` → chọn thư mục đó → chọn lời: giọng đọc Trúc Ly (AI viết lời, bạn duyệt), file thu âm (nếu có), hoặc chỉ nhạc + chữ.
   3. Mỗi ảnh được "làm động": phóng to/thu nhỏ chậm về mặt hoặc sản phẩm, trượt ngang/dọc; ảnh ngang trong khung dọc được giữ
      trọn trên nền mờ; ảnh sản phẩm nền trắng đặt trên nền màu; cặp ảnh trước/sau chia đôi khung hoặc vuốt chuyển.
   4. Có lời: phụ đề khớp lời, nhạc tự nhỏ lại khi nói. Đồ hoạ giá, % giảm, CTA, logo, màn kết như video thường.
-  Muốn có lời: tự thu âm bằng điện thoại (nói chậm, rõ, chỗ yên tĩnh). Có thể trộn ảnh với vài đoạn video ngắn.
+  Muốn dùng giọng của chính mình: thu âm bằng điện thoại (nói chậm, rõ, chỗ yên tĩnh). Có thể trộn ảnh với vài đoạn video ngắn.
+- `long-tieng` → giọng đọc tiếng Việt:
+  1. Giọng mặc định là **Trúc Ly** (nữ miền Bắc). Phim nhiều nhân vật thì mỗi vai một giọng (nhân viên, bà, nam, nhân vật tí hon…).
+  2. Video mới không có người nói → chọn "Giọng đọc Trúc Ly" trong `/edit-video`; video đã có → `/edit-video long-tieng <video>`.
+  3. AI viết lời khớp từng giây với hình, máy đọc nhiều bản, tự nghe lại để bắt chữ sai rồi chọn bản đúng nhất; nhạc tự nhỏ khi có lời.
+  4. Bản có giọng để trong thư mục `co-giong-doc`, bản gốc giữ nguyên. Muốn chèn nhạc trend thì xuất bản có giọng, không nhạc.
+  5. Nên lồng: video giải thích, mẹo ngắn, phim có thoại. Không cần: footage đã có người nói, video hài câm, cảnh thư giãn, video chạy theo nhạc trend.
+  6. Cài một lần bằng `/cai-dat-video` (~1,4GB ổ đĩa), chạy ngay trên máy, dùng được cho quảng cáo. Nên xem quy định gắn nhãn nội dung AI trước khi đăng.
 - `phong-cach` → 7 phong cách có sẵn (`sang-trong`, `trend-tiktok`, `truoc-sau`, `quy-trinh`, `review-san-pham`,
   `khuyen-mai`, `cam-nhan-khach` – lấy mô tả từ overview) + cách tạo/sửa/thử/xoá; `/xu-huong-video` thêm phong cách từ trend đang hot. Phong cách tự tạo và bản đã chỉnh
   nằm trong `phong-cach/` của dự án; kết quả phân tích video mẫu lưu trong `video-mau/da-phan-tich.json` (không phân tích lại).
@@ -71,7 +79,7 @@ Ngoài lệnh, có thể nói tự nhiên: "dựng video peel da cho TikTok 30 g
 - `thu-muc` → cây thư mục dự án:
   `video-goc` (footage, chia thư mục con theo video) · `video-mau` (video mẫu + `links.txt`) · `video-sua` (thành phẩm) ·
   `nhac-nen` (nhạc có bản quyền, tên theo mood: `nhe-nhang_`, `soi-dong_`, `sang-trong_`, `vui-tuoi_`) ·
-  `brand` (brand.yaml, logo.png, fonts/, thuat-ngu.txt) · `phong-cach` (phong cách riêng) · `.work` (bộ nhớ tạm, xoá được).
+  `brand` (brand.yaml, logo.png, fonts/, thuat-ngu.txt) · `phong-cach` (phong cách riêng) · `.work` (bộ nhớ tạm, xoá được; riêng `.work/giong-doc` nếu có là bộ giọng đọc, xoá thì phải cài lại).
   Plugin không bao giờ sửa/xoá footage, video mẫu, nhạc.
 - `quay` → mẹo quay để AI dựng tốt: quay dọc 9:16; giữ máy chắc/tripod (cảnh rung bị chấm điểm thấp); đủ sáng;
   mỗi cảnh 3–10s; nói rõ, gần mic, tắt máy xông/quạt nếu được (có lọc ồn nhưng nguồn sạch vẫn tốt hơn); quay cận
@@ -80,6 +88,6 @@ Ngoài lệnh, có thể nói tự nhiên: "dựng video peel da cho TikTok 30 g
   dựng nhanh hơn). Video HEVC/H.265 dùng bình thường.
   Chụp ảnh: chụp dọc, chụp thêm vài ảnh cận chi tiết (da, texture, sản phẩm), để khoảng trống quanh chủ thể (để zoom/trượt).
 - `loi` → xử lý sự cố: hook báo thiếu công cụ → `/cai-dat-video`; "đồ hoạ: dùng chữ thường" → HyperFrames lỗi, video
-  vẫn dùng được, chạy lại `/cai-dat-video`; phụ đề sai tên riêng → `/brand-video thuat-ngu`; tiếng ồn → lọc ồn trong
+  vẫn dùng được, chạy lại `/cai-dat-video`; phụ đề sai tên riêng → `/brand-video thuat-ngu`; giọng đọc sai một chữ → nói chữ đó, AI đổi cách viết hoặc chọn bản đọc khác; tiếng ồn → lọc ồn trong
   `/edit-video` (mức nhẹ/vừa/mạnh); giọng bị méo sau lọc → hạ mức; render chậm → bình thường ~1–2 phút/nền tảng;
   cập nhật plugin → `/plugin` → Marketplaces → cập nhật.
