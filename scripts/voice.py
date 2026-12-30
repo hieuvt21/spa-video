@@ -17,6 +17,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import textwrap
 import time
@@ -27,11 +28,14 @@ from pathlib import Path
 import numpy as np
 
 from common import BRAND, WORK, clip_work_dir, ffmpeg, load_yaml, probe, read_json, resolve, run, write_json
-from voice_text import GIONG, THO, chu_hien, dat_ten, doc_loi, khop, tieng, tieng_nghe, tu_kho, uoc
+from voice_bieu_cam import KHO as KHO_BC, KIEU_BC, bo_lech, co_tho
+from voice_nhan import cao_do, ha16, nhan
+from voice_text import GIONG, KIEU_DOC, THO, chu_hien, dat_ten, doc_loi, khop, nhip_noi, tieng, tieng_nghe, toc_do, tu_kho, tu_nhien, uoc
 
 SR = 48000
 LUFS = -14.0
-SO_BAN = {"phim": 4, "dai": 2, "ngan": 2}   # số bản đọc đầu tiên của mỗi dòng (phim nhiều cảm xúc nên cần nhiều bản để chọn)
+SO_BAN = 4                                  # số bản đọc đầu tiên của mỗi dòng: bản nào lên xuống rõ, đúng chữ thì được chọn (trên 4 bản lợi thêm rất ít)
+BAN_NGHE = 4                                # đổi cách nghe và đo thì tăng số này để nghe lại các bản cũ
 TOI_DA = 10                                 # chưa có bản đạt thì đọc thêm, tối đa chừng này bản
 # nen: mức nền khi không có lời (dB, lời ở mức -17,8); ha: nền nhỏ đi bao nhiêu khi có lời;
 # truoc/len: nhỏ đi trước lời, lớn lại sau lời (giây); gop: khoảng hở ngắn hơn thì giữ nền nhỏ luôn cho khỏi phập phồng
@@ -126,35 +130,12 @@ def giai_ma(f: Path, loc: str = "", kenh: int = 2, sr: int = SR) -> np.ndarray:
     return x.reshape(-1, kenh) if kenh > 1 else x
 
 
-def ha16(x: np.ndarray) -> np.ndarray:
-    """48 kHz xuống 16 kHz cho máy nghe (lọc trước cho khỏi méo)."""
-    k = np.sinc(np.arange(-24, 25) / 3.0) * np.hanning(49)
-    return np.convolve(x, k / k.sum(), "same")[::3].astype(np.float32)
-
-
 def muc(x) -> float:
     return 20 * np.log10(np.sqrt(float((np.asarray(x, np.float64) ** 2).mean())) + 1e-9)
 
 
 def bao(x: np.ndarray) -> np.ndarray:
     return np.sqrt(np.convolve(x ** 2, np.ones(960) / 960, "same"))
-
-
-def cao_do(y: np.ndarray) -> np.ndarray:
-    """Cao độ mỗi 10 ms (tự tương quan, 16 kHz); NaN là chỗ không có giọng."""
-    n, h = 640, 160
-    m = max(0, (len(y) - n) // h + 1)
-    if m < 3:
-        return np.full(1, np.nan)
-    cua = np.hanning(n)
-    fr = np.lib.stride_tricks.sliding_window_view(y, n)[::h][:m] * cua
-    r = np.fft.irfft(np.abs(np.fft.rfft(fr, 2048, axis=1)) ** 2, axis=1)[:, :200]
-    w = np.fft.irfft(np.abs(np.fft.rfft(cua, 2048)) ** 2)[:200]
-    r = r / (r[:, :1] + 1e-9) / (w / w[0])
-    a, b = 16000 // 500, 16000 // 120
-    i = r[:, a:b].argmax(1)
-    e = np.sqrt((fr ** 2).mean(1))
-    return np.where((r[np.arange(m), a + i] > 0.55) & (e > e.max() * 0.06), 16000 / (i + a), np.nan)
 
 
 # ---------------------------------------------------------------- máy nghe lại từng bản đọc
@@ -173,6 +154,7 @@ def cham(doan: dict, f: Path, model) -> dict:
     for (_, a, b, p), ts in zip(tu, tieng_nghe([w[0] for w in tu], goc)):
         T += [(t, a - 0.3 + (b - a) * i / len(ts), a - 0.3 + (b - a) * (i + 1) / len(ts), p) for i, t in enumerate(ts)]
     ops, m = khop(goc, [t[0] for t in T])
+    ops = bo_lech(ops, doan["kieu"])
     n10 = SR // 100
     e = np.sqrt((x[:len(x) // n10 * n10].reshape(-1, n10) ** 2).mean(1) + 1e-12)
     db, f0 = 20 * np.log10(e / e.max()), cao_do(y)
@@ -209,6 +191,18 @@ def cham(doan: dict, f: Path, model) -> dict:
             nghi.append(0.0)
     co = np.flatnonzero(db > -36)
     dau, het = (co[0] / 100, (co[-1] + 1) / 100) if len(co) else (0, dai)
+    giua, nen_to = np.nanmedian(f0) if np.isfinite(f0).any() else 0, float(np.median(db[db > -25])) if (db > -25).any() else 0
+
+    def tieng_thu(j):
+        """[tiếng, giây đầu, giây cuối, to hơn cả bản mấy dB, đỉnh cao hơn mấy nửa cung]"""
+        if j not in m:
+            return [goc[j], None, None, None, None]
+        s, t = T[m[j]][1], T[m[j]][2]
+        i0, i1 = max(0, int(s * 100)), max(int(s * 100) + 3, int(t * 100))
+        f, d = f0[i0:i1], db[i0:i1]
+        f = f[np.isfinite(f)]
+        return [goc[j], round(s, 3), round(t, 3), round(float(np.percentile(d, 80)) - nen_to, 1) if len(d) else None,
+                round(float(12 * np.log2(np.percentile(f, 90) / giua)), 1) if len(f) > 2 and giua else None]
     kq = []
     for i, (a, b) in enumerate(vung):
         s, t = dau if i == 0 else cat[i][1], het if i == len(vung) - 1 else cat[i + 1][0]
@@ -232,8 +226,8 @@ def cham(doan: dict, f: Path, model) -> dict:
                    "cao": round(float(np.median(F)), 1) if len(F) > 4 else 0,
                    "len_xuong": round(float((12 * np.log2(F / np.median(F))).std()), 2) if len(F) > 4 else 0,
                    "p": round(float(np.mean(xs)), 3) if xs else 0, "lang": ln / 100, "nghi": nghi[i] if i < len(nghi) else 0,
-                   "tu": [[goc[j], round(T[m[j]][1], 3), round(T[m[j]][2], 3)] if j in m else [goc[j], None, None] for j in range(a, b)]})
-    return {"dai": round(dai, 2), "nghe": " ".join(w[0] for w in tu), "khuc": kq}
+                   "tu": [tieng_thu(j) for j in range(a, b)]})
+    return {"ban": BAN_NGHE, "dai": round(dai, 2), "nghe": " ".join(w[0] for w in tu), "khuc": kq}
 
 
 # ---------------------------------------------------------------- một file lời
@@ -246,6 +240,7 @@ class Loi:
             raise SystemExit(f"{f.name}: '= loai {self.loai}' không có. Dùng: {', '.join(KIEU)}")
         self.noi = f.parent / "giong-doc"
         self.noi.mkdir(exist_ok=True)
+        self.duoi = "" if f.stem == "loi" else f"-{f.stem}"          # nhiều file lời chung thư mục: lịch, lưới hình của mỗi file một tên
         self.hinh = resolve(self.o["hinh"]) if self.o.get("hinh") else None
         if self.hinh and not self.hinh.exists():
             raise SystemExit(f"{f.name}: không thấy video {self.o['hinh']}")
@@ -254,21 +249,27 @@ class Loi:
         ks = [k for d in self.o["doan"] for k in d["khuc"]]
         for a, b in zip(ks, ks[1:] + [None]):   # thời gian tối đa của từng khúc: tới mốc kế tiếp
             a["cs"] = (a["han"] or (b["t"] if b else self.dai)) - a["t"]
-        self.ban0 = int(self.o.get("ban", SO_BAN[self.loai]))
+        self.ban0 = int(self.o.get("ban", SO_BAN))
         self.tay = read_json(self.noi / "chon-tay.json", {}) or {}   # {mã dòng: bản người dùng ép dùng}
-        self.ro = read_json(self.noi / "ban-ro.json", {}) or {}      # {mã dòng: {nhịp thứ mấy: bản nghe rõ hơn khi có nhạc}}
+        self.ro = read_json(self.noi / f"ban-ro{self.duoi}.json", {}) or {}      # {mã dòng: {nhịp thứ mấy: bản nghe rõ hơn khi có nhạc}}
+
+        for d in self.o["doan"]:
+            if d["san"] and not (w := self.noi / f"{d['khoa']}-1.wav").exists():
+                shutil.copy(KHO_BC / f"{d['kieu']}.wav", w)
 
     def ban_doc(self, d: dict) -> list[tuple[int, dict]]:
         """Các bản đã đọc và đã nghe của một dòng: [(số bản, kết quả nghe)]."""
         dau, ra = "|".join(k["chu"] for k in d["khuc"]), []
         for j in self.noi.glob(f"{d['khoa']}-*.json"):
             r = read_json(j)
-            if r.get("dau") == dau:
+            if r.get("dau") == dau and r.get("ban") == BAN_NGHE:
                 ra.append((int(j.stem.rsplit("-", 1)[1]), r))
         return sorted(ra, key=lambda x: x[0])
 
     def can(self, d: dict) -> int:
         """Số bản cần có của dòng này: đủ bản cơ bản rồi mà còn khúc chưa có bản đúng chữ và vừa giờ thì đọc thêm 2 bản."""
+        if d["san"]:
+            return 1                                              # câu mẫu đã được chọn sẵn: dùng đúng bản đó
         R = self.ban_doc(d)
         if len(R) < self.ban0:
             return self.ban0
@@ -286,7 +287,7 @@ def doc_va_nghe(ds: list[Loi], so_may: int):
         o = []
         for L, d, h, w in v:
             r = read_json(w.with_suffix(".json")) if w.exists() else None
-            if w.exists() and (not r or r.get("dau") != "|".join(k["chu"] for k in d["khuc"])):
+            if w.exists() and (not r or r.get("ban") != BAN_NGHE or r.get("dau") != "|".join(k["chu"] for k in d["khuc"])):
                 o.append((L, d, h, w))
         return o
 
@@ -297,7 +298,7 @@ def doc_va_nghe(ds: list[Loi], so_may: int):
     may = MayDoc(ds[0].noi, so_may)
     t0 = t_in = time.time()
     try:
-        may.giao([{"chu": d["chu"], "ten": d["ten"], "hat": h, "ra": str(w)} for _, d, h, w in viec])
+        may.giao([{"chu": d["chu"], "ten": d["ten"], "hat": h, "ra": str(w), "kieu": d["kieu"]} for _, d, h, w in viec])
         model, _ = load_model("large-v3-turbo")
         while True:
             moi = cho_nghe(viec)
@@ -309,7 +310,7 @@ def doc_va_nghe(ds: list[Loi], so_may: int):
             sau = tinh()
             if len(sau) != len(viec):
                 viec = sau
-                may.giao([{"chu": d["chu"], "ten": d["ten"], "hat": h, "ra": str(w)} for _, d, h, w in viec])
+                may.giao([{"chu": d["chu"], "ten": d["ten"], "hat": h, "ra": str(w), "kieu": d["kieu"]} for _, d, h, w in viec])
             con = sum(not w.exists() for *_, w in viec)
             if not con and not cho_nghe(viec):
                 break
@@ -328,16 +329,18 @@ def cao_thuong(ds: list[Loi]) -> dict:
     v: dict[str, list] = {}
     for L in ds:
         for d in L.o["doan"]:
-            for _, r in L.ban_doc(d):
+            for _, r in L.ban_doc(d) if not d["kieu"] else ():
                 v.setdefault(d["ten"], []).extend(k["cao"] for k in r["khuc"] if k["cao"])
     return {g: float(np.median(x)) for g, x in v.items() if x}
 
 
 def chon(L: Loi, d: dict, chuan: float) -> list[tuple]:
-    """Chọn bản cho từng khúc (quy hoạch động): đúng chữ trước hết, rồi vừa nhịp, nhấn nhá, liền hơi với khúc trước."""
+    """Chọn bản cho từng khúc (quy hoạch động): đúng chữ trước hết, rồi vừa nhịp, nhấn nhá, liền hơi với khúc trước.
+    Cùng một câu mà các bản đọc khác nhau nhiều về ngữ điệu, nên chọn bản lên xuống rõ và nhấn đúng *từ cần nhấn* là cách làm giọng hay hơn nhiều nhất."""
     R, tay, ro = L.ban_doc(d), L.tay.get(d["khoa"]), L.ro.get(d["khoa"], {})
     n = len(d["khuc"])
     C = np.zeros((n, len(R)))
+    TB = [float(np.median([r["khuc"][i]["len_xuong"] for _, r in R])) for i in range(n)]
     for i, k in enumerate(d["khuc"]):
         it, nt = min(r["khuc"][i]["sai"] for _, r in R), len(tieng(k["chu"]))
         for j, (h, r) in enumerate(R):
@@ -347,6 +350,13 @@ def chon(L: Loi, d: dict, chuan: float) -> list[tuple]:
             c = 10 * (q["sai"] - it) + 3 * it + 9 * max(0, dl / 1.06 - max(k["cs"], 0.7) - 0.1)
             c += 0.55 * max(0, abs(12 * np.log2(q["cao"] / chuan)) - 0.6) if chuan and q["cao"] else 0
             c += 5 * max(0, 0.82 - q["p"]) + 3 * max(0, q["lang"] - 0.55) + 0.5 * max(0, 1.6 - q["len_xuong"])
+            c -= 0.7 * (min(q["len_xuong"], TB[i] + 1.2) - TB[i])
+            noi_ro = [0.12 * x[3] + 0.1 * x[4] for a, b in k["nhan"] for x in q["tu"][a:b] if x[3] is not None and x[4] is not None]
+            c -= 1.2 * max(-1.0, min(1.0, float(np.mean(noi_ro)))) if noi_ro else 0
+            if i == 0 and co_tho(d["kieu"]) and q["tu"][0][2] is not None:   # phải nghe ra tiếng thở trước chữ đầu, mà không lê thê
+                tho = q["tu"][0][2] - q["s"]
+                c += 6 * max(0, 0.65 - tho) + 3 * max(0, tho - 1.5)
+                td = nt / max(dl - max(0, tho - 0.25), 0.1)
             C[i, j] = c + 2.5 * max(0, td - 6.6) + 2 * max(0, 3.4 - td) - (1000 if tay == h else 500 if ro.get(str(i)) == h else 0)
 
     def noi(i, a, b):   # giá nối khúc i-1 của bản a với khúc i của bản b
@@ -367,29 +377,54 @@ def chon(L: Loi, d: dict, chuan: float) -> list[tuple]:
     return [(R[j][0], R[j][1]["khuc"][i]) for i, j in enumerate(w[::-1])]
 
 
+def nhan_dong(L: Loi, d: dict, w: list[tuple]) -> list[tuple]:
+    """Nhấn các *từ cần nhấn* trên những bản đã chọn. Trả về [(số bản, kết quả nghe đã đổi giây, file tiếng)]."""
+    vung: dict[int, list] = {h: [] for h, _ in w}
+    dai, cung, db = KIEU_DOC[L.o["doc"]][1:]
+    for k, (h, q) in zip(d["khuc"], w):
+        for a, b in k["nhan"]:
+            t = [x for x in q["tu"][a:b] if x[1] is not None]
+            if t:
+                vung[h].append((max(q["s"], t[0][1] - 0.02), min(q["e"], t[-1][2])))
+    F, doi = {}, {}
+    for h, v in vung.items():
+        F[h], doi[h] = L.noi / f"{d['khoa']}-{h}.wav", lambda t: t
+        if v:
+            x = doc_wav(F[h])
+            y, doi[h] = nhan(x, cao_do(ha16(x)), v, dai, cung, db)
+            F[h] = L.noi / f"{d['khoa']}-{h}-nhan.wav"
+            ghi_wav(F[h], y)
+    o = []
+    for h, q in w:
+        g = doi[h]
+        o.append((h, {**q, "s": g(q["s"]), "e": g(q["e"]), "nghi": g(q["e"] + q["nghi"]) - g(q["e"]),
+                      "tu": [[x[0], g(x[1]), g(x[2])] if x[1] is not None else [x[0], None, None] for x in q["tu"]]}, F[h]))
+    return o
+
+
 def xep(L: Loi, chuan: dict) -> list[dict]:
     """Đặt từng khúc vào đúng giây. Trả về danh sách miếng tiếng: {f, cat, t, dl, nhanh, chu, giong, co}."""
     phim, K = L.loai == "phim", []
     for d in L.o["doan"]:
-        w = chon(L, d, chuan.get(d["ten"], 0))
-        for i, (k, (h, q)) in enumerate(zip(d["khuc"], w)):
+        w = nhan_dong(L, d, chon(L, d, 0 if d["kieu"] else chuan.get(d["ten"], 0)))
+        for i, (k, (h, q, wav)) in enumerate(zip(d["khuc"], w)):
             cuoi, lien = i == len(d["khuc"]) - 1, i and w[i - 1][0] == h
             a = q["s"] - min(0.06, w[i - 1][1]["nghi"] * 0.4 if lien else 0.06)
             b = q["e"] + (0.12 if cuoi else min(0.12, q["nghi"] * 0.5))
-            K.append({"chu": k["chu"], "goc": k["goc"], "giong": d["giong"], "f": str(L.noi / f"{d['khoa']}-{h}.wav"), "ban": h, "cat": [max(0, a), b],
+            K.append({"chu": k["chu"], "goc": k["goc"], "giong": d["giong"], "f": str(wav), "ban": h, "cat": [max(0, a), b],
                       "moc": k["t"], "han": k["han"], "dau_doan": i == 0, "sai": q["sai"], "cho": q["cho"], "nghi": q["nghi"],
-                      "tu_den": [q["s"], q["e"]], "tu": q["tu"], "khoa": d["khoa"], "so": i})
+                      "tu_den": [q["s"], q["e"]], "tu": q["tu"], "khoa": d["khoa"], "so": i, "kieu": d["kieu"] if i == 0 else ""})
     het = lambda s: bool(re.search(r"[.!?]$", s))
     dung = -0.2
     for i, k in enumerate(K):
-        nn, p = GIONG[k["giong"]][2], K[i - 1] if i else None
+        nn, p = toc_do(L.o["doc"], k["giong"]), K[i - 1] if i else None
         noi = p and not k["dau_doan"] and p["giong"] == k["giong"]
         s = max(k["moc"] + (0.05 if phim else 0.1), dung + ((0.10 if not het(p["chu"]) else 0.24) if noi else 0.16))
         han = (k["han"] or (K[i + 1]["moc"] if i + 1 < len(K) else L.dai - 0.25)) + (0.12 if phim else 0.2)
         dl, t = (k["cat"][1] - k["cat"][0]) / nn, 1.0
         if dl > han - s:
             t = min(1.1, dl / max(0.3, han - s))          # chật giờ: đọc nhanh hơn tối đa 10%
-        elif not phim and dl / 0.955 < han - s - 0.35:
+        elif not phim and L.o["doc"] != "vui" and dl / 0.955 < han - s - 0.35:
             t = 0.955                                     # rộng giờ: đọc thong thả hơn một chút
         k["nhanh"], k["t"], k["dl"] = t * nn, s, dl / t
         dung = s + dl / t
@@ -428,7 +463,7 @@ def xep(L: Loi, chuan: dict) -> list[dict]:
             co.append("hình cần nghỉ mà giọng đọc liền")
         if k["sai"]:
             co.append(f"máy nghe ra khác: {'; '.join(k['cho'])}")
-        if k["nhanh"] / GIONG[k["giong"]][2] > 1.085:
+        if k["nhanh"] / toc_do(L.o["doc"], k["giong"]) > 1.085:
             co.append("phải đọc nhanh, nên rút lời")
         k["co"] = co
     return K
@@ -564,11 +599,11 @@ def md5_hinh(f: Path) -> str:
     return run([ffmpeg(), "-v", "error", "-i", f, "-map", "0:v:0", "-c", "copy", "-f", "md5", "-"]).stdout.strip()
 
 
-def nghe_cau(model, y: np.ndarray, goc: list[str], **k) -> tuple[int, str]:
+def nghe_cau(model, y: np.ndarray, goc: list[str], kieu: str = "", **k) -> tuple[int, str]:
     """Nghe riêng một câu ngắn (16 kHz): số tiếng sai, và nghe ra khác ở đâu."""
     y = np.concatenate([np.zeros(4800, np.float32), y.astype(np.float32), np.zeros(8000, np.float32)])
     ra = [t for ts in tieng_nghe([w[0] for w in nghe(model, y, **k)], goc) for t in ts]
-    lech = [o for o in khop(goc, ra)[0] if o[0] != "equal"]
+    lech = [o for o in bo_lech(khop(goc, ra)[0], kieu) if o[0] != "equal"]
     return (sum(max(i1 - i0, j1 - j0) for _, i0, i1, j0, j1 in lech) + (5 if THO & set(ra) else 0),
             "; ".join(" ".join(goc[i0:i1]) + "→" + " ".join(ra[j0:j1]) for _, i0, i1, j0, j1 in lech))
 
@@ -596,7 +631,7 @@ def kiem(L: Loi, K: list[dict], kq: dict, model) -> list[str]:
             nghi[n] = nghi.get(n, 0) + (q < i1)
     for n, thieu in sorted(nghi.items()):   # nghe cả bài thì máy hay bỏ sót: nghe riêng câu đó rồi mới kết luận
         k = K[n]
-        sai, cho = nghe_cau(model, y[int(max(0, k["t"] - 0.3) * 16000):int((k["t"] + k["dl"] + 0.3) * 16000)], tieng(k["chu"]), beam_size=5)
+        sai, cho = nghe_cau(model, y[int(max(0, k["t"] - 0.3) * 16000):int((k["t"] + k["dl"] + 0.3) * 16000)], tieng(k["chu"]), k["kieu"], beam_size=5)
         if sai:
             kq["chua_ro"].append(n)
             print(f"   {k['t']:7.2f}s  {k['chu']}  << khi có nhạc máy nghe ra: {cho}")
@@ -630,12 +665,12 @@ def doi_ban(L: Loi, K: list[dict], kq: dict, model) -> int:
                 m = kq["nen"][a:a + len(y)]
                 y[:len(m)] += m
             y = ha16(y / max(1.0, float(np.abs(y).max())) * 0.9)
-            thu.append((sum(nghe_cau(model, y, tieng(k["chu"]), beam_size=b)[0] for b in (5, 1)), h != k["ban"], h))   # nghe hai kiểu cho đỡ hên xui
+            thu.append((sum(nghe_cau(model, y, tieng(k["chu"]), k["kieu"], beam_size=b)[0] for b in (5, 1)), h != k["ban"], h))   # nghe hai kiểu cho đỡ hên xui
         if thu and min(thu)[2] != k["ban"]:
             L.ro.setdefault(k["khoa"], {})[str(i)] = min(thu)[2]
             doi += 1
     if doi:
-        write_json(L.noi / "ban-ro.json", L.ro)
+        write_json(L.noi / f"ban-ro{L.duoi}.json", L.ro)
     return doi
 
 
@@ -658,7 +693,7 @@ def luoi(L: Loi, K: list[dict]) -> Path:
         im.paste(x, (X, Y))
         d.text((X + 3, Y + h + 2), f"{k['t']:.1f}s {k['giong']}", font=dam, fill="#b00")
         d.multiline_text((X + 78, Y + h + 2), "\n".join(textwrap.wrap(k["chu"], 29)[:3]), font=chu, fill="black", spacing=2)
-    ra = L.noi / "luoi.png"
+    ra = L.noi / f"luoi{L.duoi}.png"
     im.save(ra)
     return ra
 
@@ -673,16 +708,24 @@ def lenh_soat(files: list[Path]) -> bool:
         print(f"== {f}: {len(L.o['doan'])} lần đọc, {len(ks)} nhịp, lời khoảng {tong:.0f}s trên {L.dai:.0f}s ({100 * tong / L.dai:.0f}%)")
         tre = 0.0
         for d, k in ks:
-            u = uoc(k["chu"]) / GIONG[d["giong"]][2]
+            u = uoc(k["chu"]) / toc_do(L.o["doc"], d["giong"]) + (0.7 if co_tho(d["kieu"]) and k is d["khuc"][0] else 0)
             tre = max(0.0, tre + u - k["cs"])
             ly = ([f"dài quá: cần {u:.1f}s, chỉ có {k['cs']:.1f}s, muộn dần {tre:.1f}s"] if tre > 0.35 else []) + tu_kho(k["chu"])
             if ly:
                 on = False
                 print(f"   {k['t']:7.2f}s  {k['chu']}\n            → {'; '.join(ly)}")
         for d in L.o["doan"]:
+            for x in tu_nhien(d["chu"]):
+                on = False
+                print(f"   dòng {d['dong']}: {x}")
             if len(d["chu"]) > 230:
                 on = False
                 print(f"   dòng {d['dong']}: {len(d['chu'])} chữ cái, nên tách thành hai dòng (dưới 230)")
+        bc = [d["kieu"] for d in L.o["doan"] if d["kieu"]]
+        if bc:
+            print(f"   biểu cảm: {', '.join(bc)}" + ("  → hơi dày: khoảng 10 giây một chỗ, đừng lặp một kiểu" if len(bc) > max(3, L.dai / 9) or len(set(bc)) < len(bc) else ""))
+        for x in nhip_noi([k for _, k in ks], L.dai):
+            print(f"   {x}")
         if tong / L.dai > 0.8:
             print("   lời chiếm trên 80% video: người xem dễ mệt, nên bớt lời")
     print("Lời ổn, chạy tiếp: voice.py lam ..." if on else "Sửa các chỗ trên rồi soát lại (câu nào chấp nhận được thì bỏ qua).")
@@ -699,7 +742,7 @@ def lenh_lam(files: list[Path], so_may: int, nghe_lai: bool):
         for lan in (1, 2):
             K = xep(L, chuan)
             kq = tron(L, K)
-            write_json(L.noi / "lich.json", {"dai": L.dai, "loi": [{k: v for k, v in c.items() if k != "tu"} for c in K]})
+            write_json(L.noi / f"lich{L.duoi}.json", {"dai": L.dai, "loi": [{k: v for k, v in c.items() if k != "tu"} for c in K]})
             print(f"\n== {L.f}: {len(K)} nhịp, lời {sum(k['dl'] for k in K):.0f}s / {L.dai:.0f}s")
             for k in K:
                 if k["co"]:
@@ -775,6 +818,7 @@ def main():
     if a.lenh == "kiem-tra":
         d = nha()
         print(f"Giọng đọc: {'đã cài tại ' + str(d) if d else 'CHƯA CÀI (gõ /cai-dat-video, chọn Giọng đọc Trúc Ly)'}")
+        print("Biểu cảm (~tên: trước mốc giây): " + ", ".join(f"{t} = {b[4]}" for t, b in KIEU_BC.items()))
         print("Mã giọng: " + ", ".join(f"{m} = {g[0]}" + (" (mặc định)" if m == "TL" else "") for m, g in GIONG.items()))
     elif a.lenh == "thu":
         lenh_thu(a.cau, a.giong)

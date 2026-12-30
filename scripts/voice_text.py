@@ -5,7 +5,9 @@ File lời (loi.txt): mỗi dòng là MỘT hơi đọc (dưới 230 chữ cái,
   LA: [6.0] Chị ơi, để em xem nào.        <- lời nhân vật khác, mã giọng ở bảng GIONG; không ghi mã = giọng chính
   [8.5>11] ...                            <- hạn chót phải đọc xong (không ghi thì hạn là mốc kế tiếp)
   {SPF 50|ét pê ép năm mươi}              <- phụ đề hiện vế trái, máy đọc vế phải (chữ thông dụng tự đổi, xem HIEN)
-Dòng bắt đầu bằng "=" là khai báo (loai, hinh, nen, ra, dai, giong, ban), "#" là ghi chú. Chi tiết: reference/long-tieng.md.
+  ~can-ngan: [1.9] Ối, khoan đã!           <- câu có biểu cảm, tên ở bảng KIEU_BC (voice_bieu_cam.py); phụ đề không hiện tên biểu cảm
+  Càng liếm là *càng nứt* đấy!            <- *từ cần nhấn*: đọc chậm, cao và to hơn một chút, phụ đề bỏ dấu sao
+Dòng bắt đầu bằng "=" là khai báo (loai, doc, hinh, nen, ra, dai, giong, ban, vai), "#" là ghi chú. Chi tiết: reference/long-tieng.md.
 """
 from __future__ import annotations
 
@@ -13,7 +15,10 @@ import difflib
 import hashlib
 import re
 import unicodedata
+from collections import Counter
 from pathlib import Path
+
+from voice_bieu_cam import KIEU_BC
 
 GIONG_CHINH = "Trúc Ly"   # giọng mặc định của plugin
 # mã: (tên giọng VieNeu, nâng/hạ mấy nửa cung, tốc độ)
@@ -28,13 +33,65 @@ GIONG = {
     "XAU": ("Minh Đức", -3.5, 1.0),       # quái vật, tin đồn (hạ giọng)
     "MAY": ("Mai Anh", 0, 1.0),           # máy chỉ đường, loa thông báo
 }
+# kiểu đọc, khai báo bằng "= doc": (tốc độ, từ nhấn: dài gấp, cao thêm mấy nửa cung, to thêm mấy dB). Chủ dự án chọn "vui" làm mặc định (30/12/2026)
+KIEU_DOC = {"vui": (1.10, 1.3, 2.0, 4.0), "vua": (1.0, 1.22, 1.2, 3.0), "nhe": (0.90, 1.1, 0.5, 1.0)}
+DOC_CHINH = "vui"
 MOC = re.compile(r"\[(\d+(?:\.\d+)?)(?:>(\d+(?:\.\d+)?))?\]")
 KEP = re.compile(r"\{([^{}|]*)\|([^{}|]*)\}")   # {chữ hiện|cách đọc}
+# chữ tả biểu cảm, tiếng động: [thở dài], (cười), ♪... Phụ đề chỉ hiện lời nói nên các chữ này phải bỏ
+BIEU_CAM = re.compile(r"\[[^\[\]]*\]|\((?=[^()]*\b(?:cười|thở|hắng giọng|ho|khóc|la hét|reo|vỗ tay|nhạc|âm nhạc|im lặng|tiếng \w+)\b)[^()]*\)|[♪♫]", re.I)
 
 
-def khoa(ten_giong: str, chu: str) -> str:
-    """Mã của một lần đọc: đổi lời hoặc đổi giọng thì thành mã mới, đổi mốc giây thì dùng lại bản đã đọc."""
-    return hashlib.sha1(f"{ten_giong}|{chu}".encode("utf-8")).hexdigest()[:12]
+def khoa(ten_giong: str, chu: str, kieu: str = "") -> str:
+    """Mã của một lần đọc: đổi lời hoặc đổi giọng thì thành mã mới, đổi mốc giây hay chỗ nhấn thì dùng lại bản đã đọc."""
+    return hashlib.sha1(f"{ten_giong}|{chu}{'|giu dau' if cam_ngan(chu) else ''}{'|~' + kieu if kieu else ''}".encode("utf-8")).hexdigest()[:12]
+
+
+def bo_bieu_cam(tu: list[dict]) -> list[dict]:
+    """Bỏ khỏi phụ đề các chữ tả biểu cảm trong transcript ([{w, s, e}]), kể cả khi máy nghe tách thành nhiều từ: '(thở' + 'dài)'."""
+    cau, o = " ".join(w["w"] for w in tu), []
+    bo, i = [m.span() for m in BIEU_CAM.finditer(cau)], 0
+    for w in tu:
+        a, b = i, i + len(w["w"])
+        i = b + 1
+        con = "".join(cau[k] for k in range(a, b) if not any(x <= k < y for x, y in bo))
+        if con == w["w"]:
+            o.append(w)
+        elif re.search(r"\w", con):
+            o.append({**w, "w": con})
+    return o
+
+
+def toc_do(doc: str, ma: str) -> float:
+    """Tốc độ của một giọng theo kiểu đọc. Giọng hạ trầm (người già, quái vật) giữ tốc độ riêng vì đọc nhanh dễ nuốt chữ."""
+    _, cung, td = GIONG[ma]
+    return td if cung < 0 else td * KIEU_DOC[doc][0]
+
+
+def cam_ngan(chu: str) -> bool:
+    """Câu cảm thán, câu hỏi dưới 5 tiếng: VieNeu tự đổi dấu ! ? cuối thành dấu chấm nên đọc cụt, voice_worker.py phải giữ dấu lại."""
+    return chu[-1:] in "!?" and len(chu.split()) < 5
+
+
+def them_vai(cho: str, s: str):
+    """'= vai RIA Thiện Minh +0 1.0': thêm một mã giọng cho phim (tên giọng VieNeu, nâng/hạ mấy nửa cung, tốc độ)."""
+    m = re.fullmatch(r"([A-Z]{2,4})\s+(\D+?)(?:\s+([+-]?\d+(?:\.\d+)?))?(?:\s+(\d+(?:\.\d+)?))?", s.strip())
+    if not m:
+        raise SystemExit(f"{cho}: viết '= vai <MÃ> <tên giọng> [nâng/hạ mấy nửa cung] [tốc độ]', vd '= vai RIA Thiện Minh -1 0.97'")
+    g = (m[2].strip(), float(m[3] or 0), float(m[4] or 1))
+    if GIONG.setdefault(m[1], g) != g:
+        raise SystemExit(f"{cho}: mã {m[1]} đã là giọng {GIONG[m[1]][0]}, đặt mã khác")
+
+
+def cho_nhan(s: str) -> list[list[int]]:
+    """Các đoạn *cần nhấn*, tính bằng thứ tự tiếng: 'Càng liếm là *càng nứt* đấy' → [[3, 5]]."""
+    o, n = [], 0
+    for i, x in enumerate(s.split("*")):
+        m = len(tieng(x))
+        if i % 2 and m:
+            o.append([n, n + m])
+        n += m
+    return o
 
 
 def doc_loi(f: Path) -> dict:
@@ -46,13 +103,18 @@ def doc_loi(f: Path) -> dict:
             continue
         if d[0] == "=":
             p = d[1:].split(None, 1)
-            o[p[0]] = p[1].strip() if len(p) > 1 else True
+            if p[0] == "vai":
+                them_vai(f"{f.name} dòng {so}", p[1] if len(p) > 1 else "")
+            else:
+                o[p[0]] = p[1].strip() if len(p) > 1 else True
             continue
-        m = re.match(r"([A-Z]{2,4}):\s*", d)
-        g = m[1] if m else "TL"
+        m = re.match(r"([A-Z]{2,4})?(?:~([a-z-]+))?:\s*", d)
+        g, bc = (m[1] or "TL", m[2] or "") if m else ("TL", "")
         d = d[m.end():] if m else d
         if g not in GIONG:
             raise SystemExit(f"{f.name} dòng {so}: không có mã giọng {g}. Có: {', '.join(GIONG)}")
+        if bc and bc not in KIEU_BC:
+            raise SystemExit(f"{f.name} dòng {so}: không có biểu cảm ~{bc}. Có: {', '.join(KIEU_BC)}")
         ph = MOC.split(d)
         if ph[0].strip():
             raise SystemExit(f"{f.name} dòng {so}: thiếu mốc [giây] ở đầu dòng: {d[:40]}")
@@ -60,20 +122,33 @@ def doc_loi(f: Path) -> dict:
               for i in range(1, len(ph), 3)]
         for k in kh:
             k["chu"] = KEP.sub(r"\2", k["goc"])
+            if k["chu"].count("*") % 2:
+                raise SystemExit(f"{f.name} dòng {so}: dấu * phải có đủ cặp quanh từ cần nhấn: {k['goc'][:60]}")
+            k["nhan"], k["chu"] = cho_nhan(k["chu"]), k["chu"].replace("*", "")
             if re.search(r"[{}|]", k["chu"]):
                 raise SystemExit(f"{f.name} dòng {so}: viết {{chữ hiện|cách đọc}} chưa đúng: {k['goc'][:60]}")
+        if BIEU_CAM.search(d_chu := " ".join(k["goc"] for k in kh)) or "[" in d_chu:
+            raise SystemExit(f"{f.name} dòng {so}: trong ngoặc vuông chỉ có mốc giây. Không ghi [cười], (thở dài): muốn có thở dài, ngạc nhiên thì ghi ~tên biểu cảm đầu dòng (vd ~tho-dai: [3.0] ...), "
+                             "hãy để cảm xúc trong lời (Ôi trời ơi! Thích thế!)")
         if any(not k["chu"] for k in kh):
             raise SystemExit(f"{f.name} dòng {so}: có mốc [giây] mà không có lời")
-        o["doan"].append({"dong": so, "giong": g, "khuc": kh, "chu": " ".join(k["chu"] for k in kh)})
+        o["doan"].append({"dong": so, "giong": g, "kieu": bc, "khuc": kh, "chu": " ".join(k["chu"] for k in kh)})
+        if bc and tieng(o["doan"][-1]["chu"])[:len(tieng(KIEU_BC[bc][3]))] != tieng(KIEU_BC[bc][3]):
+            raise SystemExit(f"{f.name} dòng {so}: câu ~{bc} phải mở đầu bằng '{KIEU_BC[bc][3]}', ví dụ: {KIEU_BC[bc][5]}")
     if not o["doan"]:
         raise SystemExit(f"{f.name}: chưa có câu nào")
     for d in o["doan"]:
         d["ten"] = o["giong"] if d["giong"] == "TL" and isinstance(o.get("giong"), str) else GIONG[d["giong"]][0]
-        d["khoa"] = khoa(d["ten"], d["chu"])
+        if d["kieu"] and d["ten"] != GIONG_CHINH:
+            raise SystemExit(f"{f.name} dòng {d['dong']}: biểu cảm ~{d['kieu']} chỉ có ở giọng {GIONG_CHINH}")
+        d["san"] = bool(d["kieu"]) and tieng(d["chu"]) == tieng(KIEU_BC[d["kieu"]][5])   # trùng câu mẫu: dùng luôn bản chủ dự án đã nghe và chọn
+        d["khoa"] = khoa(d["ten"], d["chu"], d["kieu"])
     ks = [k for d in o["doan"] for k in d["khuc"]]
     for a, b in zip(ks, ks[1:]):
         if b["t"] <= a["t"]:
             raise SystemExit(f"{f.name}: mốc {b['t']} đứng sau mốc {a['t']}, các mốc phải tăng dần")
+    if o.setdefault("doc", DOC_CHINH) not in KIEU_DOC:
+        raise SystemExit(f"{f.name}: '= doc {o['doc']}' không có. Dùng: {', '.join(KIEU_DOC)} (không ghi = {DOC_CHINH})")
     if "dai" in o:
         o["dai"] = float(o["dai"])
     return o
@@ -134,11 +209,14 @@ def tieng(s: str) -> list[str]:
 
 # ---------------------------------------------------------------- tên riêng của spa, lấy từ brand
 TEN: list[str] = []
+LIEN = re.compile(r"(?i)(?:[b-df-hj-np-tv-xz]{1,2}[aeiouy]){2,}")   # tên viết liền nhiều tiếng: Mimi, Hana
 
 
 def dat_ten(ds: list[str]):
-    """Nạp tên spa, tên dịch vụ có viết hoa. Tên viết liền (Mimi Spa) được đọc tách tiếng (Mi Mi Spa) mà phụ đề vẫn hiện như trong brand."""
-    TEN[:] = sorted({x.strip() for x in ds if x and re.search(r"[A-ZĐ]", x) and len("".join(tieng(x))) > 4}, key=len, reverse=True)
+    """Nạp tên spa, tên dịch vụ có viết hoa. Tên viết liền (Mimi Spa, hay gọi tắt là Mimi) được đọc tách tiếng (Mi Mi) mà phụ đề vẫn hiện như trong brand."""
+    ds = [x.strip() for x in ds if x]
+    ds += [t for x in ds for t in x.split() if LIEN.fullmatch(t)]
+    TEN[:] = sorted({x for x in ds if re.search(r"[A-ZĐ]", x) and len("".join(tieng(x))) > 3}, key=len, reverse=True)
 
 
 def _khop_ten(ra: list[list[str]], goc: list[str]):
@@ -151,8 +229,10 @@ def _khop_ten(ra: list[list[str]], goc: list[str]):
         for i in range(len(ra)):
             for j in range(i + 1, min(len(ra), i + 8) + 1):
                 x = "".join(t for ts in ra[i:j] for t in ts)
-                # tên không dấu hay bị máy nghe viết lệch một chữ cái (Mimi, Mini)
-                if x == k or (len(x) == len(k) > 5 and x.isascii() and k.isascii() and x[0] == k[0] and sum(a != b for a, b in zip(x, k)) == 1):
+                # tên không dấu hay bị máy nghe viết lệch một chữ cái (Mimi Spa, Mini Spa); tên ngắn thì chỉ bỏ qua lệch nguyên âm (Mimi, Mimo)
+                lech = {c for a, b in zip(x, k) if a != b for c in (a, b)}
+                if x == k or (len(x) == len(k) and x.isascii() and k.isascii() and x[0] == k[0] and sum(a != b for a, b in zip(x, k)) == 1 and
+                              (len(k) > 5 or lech <= set("aeiouy"))):
                     n = max(1, len(doan) - (j - i) + 1)
                     ra[i:j] = [doan[:n]] + [doan[n + h:n + h + 1] for h in range(j - i - 1)]
                     break
@@ -239,6 +319,7 @@ def _viet(m: re.Match) -> str:
 
 def chu_hien(goc: str) -> list[tuple[str, str]]:
     """Lời gốc → [(chữ hiện trong phụ đề, cách đọc)], mỗi phần tử là một từ hoặc một cụm đổi cách viết."""
+    goc = goc.replace("*", "")
     for ten in TEN:
         r = r"\s?".join(map(re.escape, re.sub(r"\s+", "", ten)))
         goc = "".join(x if i % 2 else re.sub(rf"(?i)(?<!\w){r}(?!\w)", lambda m: f"{{{ten}|{m[0]}}}", x) for i, x in enumerate(re.split(r"(\{[^{}]*\})", goc)))
@@ -276,12 +357,45 @@ DOI = {
 KHO += [(rf"(?i)\b{a}\b", f"giọng đọc hay sai chữ '{a}' → {b}") for a, b in DOI.items()]
 
 
+NOI = re.compile(r"(?i)(?:là|thì|và|với|hay|hoặc|của|bị|được|có|từ|để|nằm)\b(?! lại\b)")   # người nói không ngắt hơi trước các chữ này
+
+
+def tu_nhien(chu: str) -> list[str]:
+    """Những chỗ ngắt hơi vụn làm một dòng lời nghe như máy đọc."""
+    o = []
+    for cau in re.split(r"[.!?]", chu):
+        ve = [x.strip() for x in cau.split(",")]
+        for x, y in zip(ve, ve[1:]):
+            if NOI.match(y) and (len(tieng(x)) <= 4 or len(tieng(y)) <= 3):
+                o.append(f"ngắt vụn ở '{x}, {y}' → bỏ dấu phẩy cho liền hơi")
+    return o
+
+
+def nhip_noi(ks: list[dict], dai: float) -> list[str]:
+    """Nhận xét chung cả bài: hơi nói dài hay vụn, nhấn nhiều hay ít, câu nào cũng kết một kiểu."""
+    chu = " ".join(k["chu"] for k in ks)
+    cau = [x for x in re.split(r"[.!?]", chu) if tieng(x)]
+    ve = [n for x in cau if len(tieng(x)) > 7 for n in (len(tieng(y)) for y in re.split("[,;:]", x)) if n]   # câu ngắn thì khỏi xét
+    tb, nhan = sum(ve) / len(ve) if ve else 6, sum(len(k["nhan"]) for k in ks)
+    o = [f"mỗi hơi trung bình {tb:.1f} tiếng, nhấn {nhan} chỗ"]
+    if tb < 5:
+        o.append("→ ngắt vụn, nghe như máy: gộp vế cho mỗi hơi khoảng 6 tiếng")
+    if not nhan:
+        o.append("→ chưa nhấn chỗ nào: đặt dấu * quanh vài từ quan trọng nhất")
+    elif nhan > max(2, dai / 4):
+        o.append("→ nhấn dày quá thì không còn là nhấn: khoảng 5 đến 8 giây một chỗ")
+    t, n = Counter(tieng(c)[-1] for c in cau).most_common(1)[0]
+    if n > max(3, len(cau) * 0.35):
+        o.append(f"→ {n}/{len(cau)} câu cùng kết bằng '{t}': đổi vài câu cho đỡ đều đều")
+    return o
+
+
 THO = set("lồn đít địt đụ cặc buồi cứt đĩ".split())   # máy nghe ra chữ thô tục thì coi như bản đọc hỏng
 
 
 def tu_kho(chu: str) -> list[str]:
     o = [g for r, g in KHO if re.search(r, chu)]
     for t in {t for ten in TEN for t in ten.split()}:
-        if re.fullmatch(r"(?i)(?:[b-df-hj-np-tv-xz]{1,2}[aeiouy]){2,}", t) and re.search(rf"\b{t}\b", chu):
+        if LIEN.fullmatch(t) and re.search(rf"\b{t}\b", chu):
             o.append(f"tên viết liền '{t}' → tách tiếng: {' '.join(re.findall(r'[^aeiouy]+[aeiouy]', t.lower())).title()} (phụ đề vẫn hiện '{t}')")
     return o

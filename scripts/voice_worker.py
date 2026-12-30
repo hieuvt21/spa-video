@@ -38,6 +38,35 @@ def nhan(ra: Path) -> bool:
         return False
 
 
+def doc_bc(may, chu: str, ten: str, kieu: str, np):
+    """Đọc một câu có biểu cảm: cho máy nghe đoạn Trúc Ly đang có tâm trạng đó rồi đọc cả câu trong một hơi."""
+    from vieneu_utils.core_utils import max_expected_frames
+    from vieneu_utils.phonemize_text import normalize_to_chunks_v3_with_gaps, phonemize_text_with_emotions
+    from voice_bieu_cam import KHO, KIEU_BC, hau_ky
+    ref, tho = KIEU_BC[kieu][1:3]
+    khuc, _ = normalize_to_chunks_v3_with_gaps(("[thở dài] " if ref and tho else "") + chu, max_chars=256)
+    am = " ".join(phonemize_text_with_emotions(c) for c in khuc)
+    am = am.rstrip(" .!?") + chu[-1] if chu[-1] in "!?" else am
+    g = may.get_preset_voice(ten)
+    x = may.engine.infer(phonemes=am, speaker_emb=g["speaker_emb"], ref_codes=np.load(KHO / f"{ref}.npy") if ref else g["codes"], use_ref_codes=True,
+                         temperature=0.85 if ref else 0.8, top_k=25, top_p=0.95, repetition_penalty=1.2,
+                         max_new_frames=min(300, max_expected_frames(am) + (12 if tho else 0)), frame_cap=not (ref and tho))
+    return hau_ky(kieu, x)
+
+
+def doc(may, chu: str, ten: str):
+    """Đọc một dòng. Câu dưới 5 tiếng có dấu ! ? cuối: VieNeu tự đổi thành dấu chấm (đọc cụt), nên đưa thẳng âm vị còn giữ dấu."""
+    if chu[-1:] in "!?" and len(chu.split()) < 5:
+        from vieneu_utils.core_utils import max_expected_frames
+        from vieneu_utils.phonemize_text import normalize_to_chunks_v3_with_gaps, phonemize_text_with_emotions
+        khuc, _ = normalize_to_chunks_v3_with_gaps(chu, max_chars=256)
+        if len(khuc) == 1:
+            am, g = phonemize_text_with_emotions(khuc[0]).rstrip(" .!?") + chu[-1], may.get_preset_voice(ten)
+            return may.engine.infer(phonemes=am, speaker_emb=g["speaker_emb"], ref_codes=g["codes"], use_ref_codes=True, temperature=0.8,
+                                    max_new_frames=min(300, max_expected_frames(am)), frame_cap=True)
+    return may.infer(chu, voice=ten, temperature=0.8)
+
+
 def main():
     uu_tien_thap()
     import numpy as np
@@ -60,7 +89,7 @@ def main():
         ra, t0 = Path(lam["ra"]), time.time()
         try:
             np.random.seed(lam["hat"])   # mỗi hạt giống cho một cách nhấn nhá khác
-            x = may.infer(lam["chu"], voice=lam["ten"], temperature=0.8)
+            x = doc_bc(may, lam["chu"], lam["ten"], lam["kieu"], np) if lam.get("kieu") else doc(may, lam["chu"], lam["ten"])
             tam = ra.with_name(ra.stem + ".tam.wav")
             sf.write(str(tam), x, 48000, subtype="PCM_16")
             os.replace(tam, ra)

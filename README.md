@@ -36,8 +36,9 @@ Khi dựng, plugin **chấm điểm từng giây** footage (độ nét, rung, s�
 và loại đoạn mờ/rung/tối trước khi AI chọn cảnh.
 
 ## Lồng tiếng
-Giọng mặc định là **Trúc Ly** (nữ miền Bắc), dùng cho mọi video cần lời mà không có người nói; phim nhiều nhân vật thì mỗi vai một giọng.
-Mỗi câu được đọc nhiều bản, máy nghe lại để bắt chữ sai, chọn bản đúng nhất, đặt đúng giây rồi hạ nhạc khi có lời. Hình và bản gốc giữ nguyên.
+Giọng mặc định là **Trúc Ly** (nữ miền Bắc), đọc tươi vui, nhanh, dùng cho mọi video cần lời mà không có người nói; phim nhiều nhân vật thì mỗi vai một giọng.
+Lời viết như đang nói chuyện, đánh dấu chỗ cần nhấn; có 14 biểu cảm để dùng khi hợp cảnh (thở dài, ngạc nhiên, xuýt xoa...), không có tiếng cười do máy làm.
+Mỗi câu được đọc nhiều bản, máy nghe lại để bắt chữ sai, chọn bản đúng chữ và có nhấn nhá, đặt đúng giây rồi hạ nhạc khi có lời. Hình và bản gốc giữ nguyên.
 Nguyên tắc đầy đủ (video nào cần lồng, cách viết lời, chữ khó, mức trộn, quyền dùng): [reference/long-tieng.md](reference/long-tieng.md).
 Bộ giọng là phần cài thêm tuỳ chọn trong `/cai-dat-video` (~1,4GB ổ đĩa), chạy ngay trên máy.
 

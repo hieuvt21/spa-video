@@ -22,6 +22,7 @@ import denoise
 import graphics
 from common import (BRAND, SUA, WORK, clip_work_dir, deep_merge, ffmpeg, fmt_t, is_image, load_style, load_yaml, open_image,
                     probe, read_json, resolve, run, target_spec, tonemap_vf, write_json)
+from voice_text import bo_bieu_cam
 
 ASPECTS = {"9:16": (9, 16), "4:5": (4, 5), "1:1": (1, 1), "16:9": (16, 9)}
 
@@ -294,7 +295,7 @@ def voiceovers(edit: dict) -> list[dict]:
 
 def load_words(clip: dict) -> list[dict]:
     data = read_json(clip_work_dir(resolve(clip["src"])) / "transcript.json")
-    return [w for s in data["segments"] for w in s.get("words", [])] if data else []
+    return bo_bieu_cam([w for s in data["segments"] for w in s.get("words", [])]) if data else []
 
 
 def caption_chunks(words: list[dict], max_words: int) -> list[list[dict]]:

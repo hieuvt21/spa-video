@@ -64,9 +64,10 @@ Ngoài lệnh, có thể nói tự nhiên: "dựng video peel da cho TikTok 30 g
   4. Có lời: phụ đề khớp lời, nhạc tự nhỏ lại khi nói. Đồ hoạ giá, % giảm, CTA, logo, màn kết như video thường.
   Muốn dùng giọng của chính mình: thu âm bằng điện thoại (nói chậm, rõ, chỗ yên tĩnh). Có thể trộn ảnh với vài đoạn video ngắn.
 - `long-tieng` → giọng đọc tiếng Việt:
-  1. Giọng mặc định là **Trúc Ly** (nữ miền Bắc). Phim nhiều nhân vật thì mỗi vai một giọng (nhân viên, bà, nam, nhân vật tí hon…).
+  1. Giọng mặc định là **Trúc Ly** (nữ miền Bắc), đọc tươi vui, nhanh; muốn đọc vừa phải hoặc nhẹ, chậm thì nói với AI. Phim nhiều nhân vật thì mỗi vai một giọng (nhân viên, bà, nam, nhân vật tí hon…).
   2. Video mới không có người nói → chọn "Giọng đọc Trúc Ly" trong `/edit-video`; video đã có → `/edit-video long-tieng <video>`.
-  3. AI viết lời khớp từng giây với hình, máy đọc nhiều bản, tự nghe lại để bắt chữ sai rồi chọn bản đúng nhất; nhạc tự nhỏ khi có lời.
+  3. AI viết lời như đang nói chuyện, khớp từng giây với hình, nhấn vào từ quan trọng; máy đọc nhiều bản, tự nghe lại để bắt chữ sai rồi chọn bản hay nhất;
+     nhạc tự nhỏ khi có lời. Có 14 biểu cảm như thở dài, ngạc nhiên, xuýt xoa; không có tiếng cười do máy làm (nghe gượng).
   4. Bản có giọng để trong thư mục `co-giong-doc`, bản gốc giữ nguyên. Muốn chèn nhạc trend thì xuất bản có giọng, không nhạc.
   5. Nên lồng: video giải thích, mẹo ngắn, phim có thoại. Không cần: footage đã có người nói, video hài câm, cảnh thư giãn, video chạy theo nhạc trend.
   6. Cài một lần bằng `/cai-dat-video` (~1,4GB ổ đĩa), chạy ngay trên máy, dùng được cho quảng cáo. Nên xem quy định gắn nhãn nội dung AI trước khi đăng.

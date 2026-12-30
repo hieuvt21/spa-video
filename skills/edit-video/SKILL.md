@@ -94,8 +94,10 @@ python "<P>/scripts/highlights.py" <thư-mục-nhóm>      # SAU transcribe: ch�
 ## 2c. Giọng đọc Trúc Ly (video không có người nói)
 Đọc `<P>/reference/long-tieng.md` trước. Tóm tắt:
 1. Xếp cảnh và chữ trên màn hình trước, rồi viết `.work/projects/<ten>/loi.txt`: mỗi nhịp một mốc `[giây]` trùng lúc chữ hoặc hình đó hiện.
-   Lời thành câu dễ nghe, không đọc y nguyên chữ trên hình, không thêm ý mới về y khoa; lời chiếm khoảng 40–70% thời lượng.
-2. `voice.py soat <loi.txt>` → sửa hết câu dài quá và chữ khó. Bản tóm tắt để duyệt (3A) hoặc bảng cảnh (3B) phải có cột lời đọc.
+   **Ưu tiên giọng tươi vui, nhanh** (kiểu đọc `vui`, đã là mặc định): lời viết vui, hỏi rồi đáp, câu ngắn.
+   Lời viết như đang nói chuyện (ít dấu phẩy, có từ đệm, dấu `*từ khoá*` ở chỗ cần nhấn), không đọc y nguyên chữ trên hình,
+   không thêm ý mới về y khoa; lời chiếm khoảng 40–70% thời lượng. Biểu cảm chỉ dùng 14 kiểu `~tên:` ở mục 5b của `long-tieng.md`, 2–3 chỗ mỗi video, không chèn tiếng cười.
+2. `voice.py soat <loi.txt>` → sửa câu dài quá, chữ khó, chỗ ngắt vụn, chỗ nhấn. Bản tóm tắt để duyệt (3A) hoặc bảng cảnh (3B) phải có cột lời đọc.
 3. Được duyệt → `voice.py lam <loi.txt>` (chạy nền). Xử lý các nhịp máy báo cần xem (mục 7 của tài liệu).
 4. `edit.json`: `"voiceover": {"file": ".work/projects/<ten>/loi.wav", "start": 0}`; chỉnh độ dài cảnh theo giây thật trong
    `giong-doc/lich.json`. Phụ đề và việc hạ nhạc tự chạy. Không đặt `denoise` cho giọng này.
@@ -178,14 +180,14 @@ Làm theo `<P>/reference/long-tieng.md`:
 1. Xem từng video (ảnh lưới + chữ trên hình; có `ban-dung.json`/mã nguồn thì lấy mốc giây từ đó). Thư mục nhiều video → tự chọn video cần lồng
    theo bảng "Video nào cần lồng", báo người dùng video nào bỏ qua và vì sao.
 2. Viết `loi.txt` cho mỗi video (có `= hinh <video>`), `voice.py soat`, rồi `voice.py lam` (truyền chung nhiều file, chạy nền).
-3. Xem `giong-doc/luoi.png` của từng video: lời đúng cảnh, đúng người nói. Sửa các nhịp máy báo, chạy lại (chỉ câu đổi mới đọc lại).
+3. Xem `giong-doc/luoi-<tên file lời>.png` của từng video: lời đúng cảnh, đúng người nói. Sửa các nhịp máy báo, chạy lại (chỉ câu đổi mới đọc lại).
 4. Bản có giọng nằm trong `co-giong-doc/` cạnh video gốc; bản gốc giữ nguyên. Video có người nói sẵn thì không lồng đè.
 
 ## Quy tắc
 - **Không bao giờ** sửa/xoá file trong `video-goc`, `video-mau`, `nhac-nen`, `brand` (brand chỉ sửa qua `/brand-video`; phong cách qua `/phong-cach-video sua`).
 - Rà nội dung theo `<P>/reference/quang-cao-my-pham.md`; cảnh báo ở bản tóm tắt, không tự ý giữ câu rủi ro.
 - Khách lộ mặt: hỏi đã có đồng ý chưa (một lần, trong bản tóm tắt).
-- Giọng đọc mặc định là **Trúc Ly**, dùng cho mọi video cần lời mà không có người nói; phim nhiều nhân vật thì mỗi vai một giọng.
+- Giọng đọc mặc định là **Trúc Ly, đọc tươi vui, nhanh**, dùng cho mọi video cần lời mà không có người nói; phim nhiều nhân vật thì mỗi vai một giọng.
   Không nhân bản giọng người thật khi chưa có đồng ý. Khi giao, nhắc một lần việc gắn nhãn nội dung AI.
 - Thời gian clip (`in`/`out`) theo file gốc; thời gian `graphics`/`texts` theo video thành phẩm (dựa vào `--plan`).
 - Video 9:16 là chuẩn; khi xuất thêm 4:5 dùng cùng edit.json (render tự cắt khung theo `focus_x/focus_y`).
